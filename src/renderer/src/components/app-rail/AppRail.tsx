@@ -1,15 +1,6 @@
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Files,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Layers, PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -28,6 +19,11 @@ import {
 import { ActivityRailButton } from './ActivityRailButton'
 import { RevealCurrentRailButton } from './RevealCurrentRailButton'
 import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
+import { FloatingWorkspaceRailButton } from './FloatingWorkspaceRailButton'
+import {
+  railDestinationIcon as destinationIcon,
+  railDestinationLabel
+} from './app-rail-destination-presentation'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ICON_SIZE,
@@ -59,10 +55,12 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
   listVisible,
-  style
+  style,
+  floatingWorkspaceOpen = false
 }: {
   listVisible: boolean
   style?: React.CSSProperties
+  floatingWorkspaceOpen?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const railListState = useAppStore(selectRailListState)
@@ -71,6 +69,12 @@ export function AppRail({
   const settingsActive = useAppStoreKey('activeView', (activeView) => activeView === 'settings')
   const workspaceBoardAvailable = useAppStoreKey('settings', (settings) =>
     isWorkspaceBoardAvailable(settings)
+  )
+  const floatingWorkspaceShown = useAppStoreKey(
+    'settings',
+    (settings) =>
+      settings?.floatingTerminalEnabled === true &&
+      (settings.floatingTerminalTriggerLocation ?? 'floating-button') === 'floating-button'
   )
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
@@ -134,7 +138,10 @@ export function AppRail({
   // The board is a drawer off the Workspaces list, so its toggle shows under the same condition.
   const workspaceBoardShown = revealCurrentShown && workspaceBoardAvailable
   const fixedExtraSlots =
-    (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
+    (activityInbox ? 1 : 0) +
+    (revealCurrentShown ? 1 : 0) +
+    (workspaceBoardShown ? 1 : 0) +
+    (floatingWorkspaceShown ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
     Math.max(0, capacity - fixedExtraSlots)
@@ -150,6 +157,7 @@ export function AppRail({
     partition.more ? 'more' : 'customize',
     ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
+    ...(floatingWorkspaceShown ? (['floatingWorkspace'] as const) : []),
     'account'
   ]
   const shownCurrentDestination =
@@ -235,44 +243,7 @@ export function AppRail({
   const toolsLabel = t('appRail.toolsLabel', 'App tools')
   const workspacesLabel = t('appRail.workspaces', 'Workspaces')
   // The list rows' labels and icons, so the rail reads the same.
-  const destinationLabel = (id: AppRailDestinationId): string => {
-    switch (id) {
-      case 'tasks':
-        return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
-      case 'automations':
-        return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
-      case 'artifacts':
-        return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
-      case 'skills':
-        return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
-      case 'plugins':
-        return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
-      case 'mobile':
-        return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
-    }
-  }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'tasks':
-        return <List {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
-      case 'skills':
-        return <BookOpen {...props} />
-      case 'plugins':
-        return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
-    }
-  }
+  const destinationLabel = (id: AppRailDestinationId): string => railDestinationLabel(t, id)
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
@@ -422,6 +393,12 @@ export function AppRail({
           ) : null}
           {workspaceBoardShown ? (
             <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
+          ) : null}
+          {floatingWorkspaceShown ? (
+            <FloatingWorkspaceRailButton
+              open={floatingWorkspaceOpen}
+              tabStop={tabStopItem === 'floatingWorkspace'}
+            />
           ) : null}
           <AppRailAccountMenu
             help={help}

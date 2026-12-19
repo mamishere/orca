@@ -20,6 +20,7 @@ import {
   isUsageUrgent
 } from './usage/StatusBarProviderSegment'
 import { UsageOverflowChip } from './usage/usage-overflow-chip'
+import { usageChipShowsPercentage } from './usage/usage-unit-label'
 import { getUsageChipDescription } from './usage/UsageErrorAlert'
 import {
   USAGE_ROW_LEVELS,
@@ -28,7 +29,6 @@ import {
   type UsageRowLayout
 } from './composition/status-bar-usage-collapse'
 import { useUsageRowWidths } from './composition/use-usage-row-widths'
-import { UsageUnitLabel, usageChipShowsPercentage } from './usage/usage-unit-label'
 import type { useStatusBarController } from './composition/use-status-bar-controller'
 
 type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>>
@@ -85,7 +85,6 @@ export function StatusBarUsageArea({
   const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
   const shownProviders = rosterProviders.filter((p) => !usageLayout.collapsed.includes(p.provider))
   const hiddenProviders = rosterProviders.filter((p) => usageLayout.collapsed.includes(p.provider))
-  const showUnitLabel = shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t))
   // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
   const alertDescriptionId = useId()
   const alertDescription = rosterProviders
@@ -140,7 +139,6 @@ export function StatusBarUsageArea({
                       {alertDescription}
                     </span>
                   ) : null}
-                  {showUnitLabel ? <UsageUnitLabel display={usagePercentageDisplay} /> : null}
                   {/* A picked machine with no usage still needs something to click. */}
                   {rosterProviders.length === 0 ? (
                     <span className="text-muted-foreground">
@@ -258,9 +256,6 @@ export function StatusBarUsageArea({
           inert
           className="pointer-events-none invisible absolute left-0 top-0 flex w-max items-center"
         >
-          <span data-measure-unit="" className="inline-flex">
-            <UsageUnitLabel display={usagePercentageDisplay} />
-          </span>
           {rosterProviders.flatMap((p) =>
             USAGE_ROW_LEVELS.map((level, index) => (
               <span
