@@ -1883,6 +1883,30 @@ body[data-modal-overlay-open]
   background-color: transparent;
 }
 
+/* Beside an open left sidebar the card meets its seam, so its left corners are square like the right ones next to the right sidebar. */
+[data-shell-card]
+  [data-workspace-shell-content][data-shell-card-below-header]:not(
+    [data-shell-card-inset-left]
+  )::before,
+[data-shell-card]
+  [data-workspace-shell-content][data-shell-card-below-header]:not(
+    [data-shell-card-inset-left]
+  )::after {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+[data-shell-card]
+  [data-workspace-shell-content][data-shell-card-below-header]:not([data-shell-card-inset-left])
+  :is(
+    [data-tab-group-body-id],
+    [data-retained-pane-host],
+    [data-bot-paused-banner]
+  )[data-edge-left] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 /* No z-index: a negative one needs card isolation, which puts pane overlays back under client-hosted webviews.
    The card's positioned content paints over this fill. */
 [data-shell-card] [data-workspace-shell-content][data-shell-card-below-header]::before {
