@@ -1845,6 +1845,20 @@ body[data-modal-overlay-open]
   background-color: var(--shell-frame);
 }
 
+/* macOS: a frame band above the header row, as thick as the side and bottom gutters. The band is draggable like the header. */
+.app-shell-frame[data-shell-card][data-shell-top-inset] {
+  position: relative;
+  padding-top: var(--shell-card-inset);
+}
+
+.app-shell-frame[data-shell-card][data-shell-top-inset]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--shell-card-inset);
+  -webkit-app-region: drag;
+}
+
 /* The card paints its own fill so pane overlays stay above body-mounted client-hosted webviews. */
 [data-shell-card] [data-workspace-shell-content] {
   position: relative;
