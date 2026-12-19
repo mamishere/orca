@@ -24,6 +24,8 @@ import {
   railDestinationIcon as destinationIcon,
   railDestinationLabel
 } from './app-rail-destination-presentation'
+import { useAppRailReorder } from './use-app-rail-reorder'
+import { orderAppRailDestinations } from '../../../../shared/settings/app-rail-destination-order'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ICON_SIZE,
@@ -41,7 +43,6 @@ import { partitionAppRail } from './app-rail-overflow'
 import { railItemOwningFocus } from './app-rail-focus-ownership'
 import { useWorkspaceListRegionPresent } from './workspace-list-region-presence'
 import {
-  APP_RAIL_DESTINATION_IDS,
   activateRailDestination,
   selectCurrentRailDestination,
   selectShownRailDestinationsKey,
@@ -78,6 +79,12 @@ export function AppRail({
   )
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
+  const savedOrder = useAppStoreKey('settings', (settings) => settings?.appRailDestinationOrder)
+  const previewOrder = useAppStoreKey(
+    'appRailPreview',
+    (preview) => preview?.preferences.appRailDestinationOrder
+  )
+  const destinationOrder = orderAppRailDestinations(previewOrder ?? savedOrder)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const setupProgress = useSetupGuideProgressSnapshot()
@@ -148,6 +155,7 @@ export function AppRail({
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
+  const { reorderProps, moveByKey } = useAppRailReorder(destinationOrder, railDestinations)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
 
   const renderedItems: AppRailItemId[] = [
@@ -246,15 +254,15 @@ export function AppRail({
   const destinationLabel = (id: AppRailDestinationId): string => railDestinationLabel(t, id)
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'plugins' || !isWebClientLocation()
-  ).map((id) => ({
-    id,
-    label: destinationLabel(id),
-    icon: destinationIcon(id, 14, undefined, 'size-3.5'),
-    shown: shownDestinationSet.has(id),
-    onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
-  }))
+  const customizeRows: AppRailCustomizeRow[] = destinationOrder
+    .filter((id) => id !== 'plugins' || !isWebClientLocation())
+    .map((id) => ({
+      id,
+      label: destinationLabel(id),
+      icon: destinationIcon(id, 14, undefined, 'size-3.5'),
+      shown: shownDestinationSet.has(id),
+      onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
+    }))
   // The Dock's "Turn Hiding On": a rail setting, so it sits below the page rows in the same menu.
   customizeRows.push({
     id: 'autoHide',
@@ -270,6 +278,9 @@ export function AppRail({
   const openSettings = (): void => useAppStore.getState().openSettingsPage()
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (moveByKey(event)) {
+      return
+    }
     const items = Array.from(
       toolbarRef.current?.querySelectorAll<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}]`) ?? []
     )
@@ -366,6 +377,7 @@ export function AppRail({
                 active={destinationActive(id)}
                 tabStop={tabStopItem === id}
                 onClick={() => activateRailDestination(id)}
+                {...reorderProps(id)}
               />
             </RailItem>
           ))}

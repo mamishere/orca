@@ -1,3 +1,7 @@
+import {
+  APP_RAIL_DESTINATION_IDS,
+  type AppRailDestinationId
+} from '../../../../shared/settings/app-rail-destination-order'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
@@ -38,16 +42,7 @@ export function selectAppRailWidth(state: AppRailSettingsState): number {
   return selectAppRailVisible(state) && !selectAppRailAutoHide(state) ? APP_RAIL_WIDTH : 0
 }
 
-/** Pages that live on the rail below Workspaces, in this order. With the rail on, each fills the page and hides the list. */
-export const APP_RAIL_DESTINATION_IDS = [
-  'tasks',
-  'automations',
-  'artifacts',
-  'skills',
-  'plugins',
-  'mobile'
-] as const
-export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
+export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId }
 
 type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
 

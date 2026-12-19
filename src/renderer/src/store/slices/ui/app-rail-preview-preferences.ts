@@ -83,6 +83,13 @@ export function mergeAppRailSettings(
       delete settings[key]
     }
   }
+  if (before.appRailDestinationOrder === settings.appRailDestinationOrder) {
+    if (saved.appRailDestinationOrder !== undefined) {
+      settings.appRailDestinationOrder = saved.appRailDestinationOrder
+    } else {
+      delete settings.appRailDestinationOrder
+    }
+  }
   return settings
 }
 

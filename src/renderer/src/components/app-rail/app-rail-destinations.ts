@@ -9,6 +9,7 @@ import {
 } from '@/components/sidebar/chrome/SidebarNav'
 import { navigateFromRail } from './app-rail-navigation'
 import { shouldShowPluginsRailPage } from './plugins-rail-page-visibility'
+import { orderAppRailDestinations } from '../../../../shared/settings/app-rail-destination-order'
 import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
 
 export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
@@ -71,16 +72,31 @@ export function isRailDestinationShown(
   )
 }
 
+/** Every destination in the user's chosen order, joined into one string so the subscription compares a primitive. */
+export function selectRailDestinationOrderKey(
+  s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>
+): string {
+  return orderAppRailDestinations(
+    s.appRailPreview?.preferences.appRailDestinationOrder ?? s.settings?.appRailDestinationOrder
+  ).join(',')
+}
+
+export function railDestinationsFromKey(key: string): AppRailDestinationId[] {
+  return orderAppRailDestinations(key.split(','))
+}
+
 /** Shown destinations in rail order, joined into one string so the subscription compares a primitive. */
 export function selectShownRailDestinationsKey(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>
 ): string {
-  return APP_RAIL_DESTINATION_IDS.filter((id) => isRailDestinationShown(s, id)).join(',')
+  return railDestinationsFromKey(selectRailDestinationOrderKey(s))
+    .filter((id) => isRailDestinationShown(s, id))
+    .join(',')
 }
 
+/** The key lists only shown destinations, so it is read as a plain ordered list rather than completed. */
 export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[] {
-  const shown = key.split(',')
-  return APP_RAIL_DESTINATION_IDS.filter((id) => shown.includes(id))
+  return key.split(',').filter(isRailDestinationId)
 }
 
 export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null =>

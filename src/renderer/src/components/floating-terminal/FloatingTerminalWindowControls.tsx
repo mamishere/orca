@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { Maximize2, Minimize2, Minus } from 'lucide-react'
+import { Fullscreen, Maximize2, Minimize2, Minus, Shrink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
@@ -23,7 +23,9 @@ import { appStoreActions } from '@/store/actions'
 
 type FloatingTerminalWindowControlsProps = {
   maximized: boolean
+  fullScreen: boolean
   onToggleMaximized: () => void
+  onToggleFullScreen: () => void
   onMinimize: () => void
 }
 
@@ -32,7 +34,9 @@ const controlButtonClassName =
 
 export function FloatingTerminalWindowControls({
   maximized,
+  fullScreen,
   onToggleMaximized,
+  onToggleFullScreen,
   onMinimize
 }: FloatingTerminalWindowControlsProps): React.JSX.Element {
   const t = useTranslate()
@@ -42,6 +46,9 @@ export function FloatingTerminalWindowControls({
   )
   const setActiveTabForWorktree = appStoreActions.setActiveTabForWorktree
   const activateTab = appStoreActions.activateTab
+  const fullScreenLabel = fullScreen
+    ? t('floatingWorkspace.exitFullScreen', 'Exit full screen')
+    : t('floatingWorkspace.enterFullScreen', 'Full screen')
   const maximizeShortcutLabel = useFloatingWorkspaceShortcutLabel('floatingWorkspace.maximize')
   const minimizeShortcutLabel = useFloatingWorkspaceShortcutLabel('floatingWorkspace.minimize')
 
@@ -156,6 +163,24 @@ export function FloatingTerminalWindowControls({
                 ),
                 maximizeShortcutLabel
               )}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            className={controlButtonClassName}
+            aria-label={fullScreenLabel}
+            aria-pressed={fullScreen}
+            onClick={onToggleFullScreen}
+          >
+            {fullScreen ? <Shrink className="size-3.5" /> : <Fullscreen className="size-3.5" />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          {fullScreenLabel}
         </TooltipContent>
       </Tooltip>
       <Tooltip>

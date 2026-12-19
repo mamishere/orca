@@ -13,8 +13,8 @@ import type { useFloatingTerminalPanelController } from './use-floating-terminal
 import type { Translate } from '@/i18n/use-translate'
 
 const NO_ACTIVITY_TERMINAL_PORTALS: [] = []
-// The w-16 grab area plus up to three icon-xs window controls.
-const WINDOW_CONTROLS_WIDTH = 160
+// The w-16 grab area plus up to four icon-xs window controls.
+const WINDOW_CONTROLS_WIDTH = 192
 
 export function renderFloatingTerminalPanelSurface(
   {
@@ -22,6 +22,7 @@ export function renderFloatingTerminalPanelSurface(
     onOpenChange,
     bounds,
     maximized,
+    fullScreen,
     stagedBoundsRef,
     setPanelNode,
     commitUserBounds,
@@ -38,6 +39,7 @@ export function renderFloatingTerminalPanelSurface(
     createFloatingMarkdownTab,
     openFloatingMarkdownTab,
     toggleMaximized,
+    toggleFullScreen,
     managedBrowserCreationEnabled,
     cwd,
     panelViewportSettled,
@@ -65,7 +67,7 @@ export function renderFloatingTerminalPanelSurface(
       aria-hidden={!open}
       inert={!open}
       tabIndex={-1}
-      className={`fixed z-[45] flex min-h-[280px] min-w-[420px] rounded-lg bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)] ${open ? 'opacity-100' : needsGuestPaint ? 'pointer-events-none opacity-0' : 'invisible pointer-events-none opacity-0'}`}
+      className={`fixed z-[45] flex min-h-[280px] min-w-[420px] ${fullScreen ? 'rounded-none' : 'rounded-lg'} bg-transparent text-card-foreground shadow-[0_4px_12px_rgba(0,0,0,0.16),0_24px_64px_rgba(0,0,0,0.32)] outline-none dark:shadow-[0_8px_20px_rgba(0,0,0,0.35),0_28px_72px_rgba(0,0,0,0.58)] ${open ? 'opacity-100' : needsGuestPaint ? 'pointer-events-none opacity-0' : 'invisible pointer-events-none opacity-0'}`}
       style={{
         visibility: open || needsGuestPaint ? 'visible' : 'hidden',
         left: bounds.left,
@@ -98,7 +100,7 @@ export function renderFloatingTerminalPanelSurface(
         {({ isTabDragActive, hoveredTabInsertion, setDragRootNode }) => (
           <div
             ref={setDragRootNode}
-            className="relative flex h-full w-full min-h-0 flex-col overflow-hidden rounded-lg border border-floating-border bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)]"
+            className={`relative flex h-full w-full min-h-0 flex-col overflow-hidden ${fullScreen ? 'rounded-none border-transparent' : 'rounded-lg border-floating-border'} border bg-card [--app-canvas:var(--bg-titlebar,var(--tab-bar,var(--card)))] [--tab-dock-base:var(--card)]`}
             onPointerDown={handleDragStart}
             onPointerMove={handleDragMove}
             onPointerUp={handleDragEnd}
@@ -126,7 +128,9 @@ export function renderFloatingTerminalPanelSurface(
               />
               <FloatingTerminalWindowControls
                 maximized={maximized}
+                fullScreen={fullScreen}
                 onToggleMaximized={toggleMaximized}
+                onToggleFullScreen={toggleFullScreen}
                 onMinimize={() => onOpenChange(false)}
               />
             </div>

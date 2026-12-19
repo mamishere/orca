@@ -122,8 +122,16 @@ export function clampFloatingTerminalBounds(
   }
 }
 
+export function isFloatingTerminalDocumentFullScreen(): boolean {
+  return typeof document !== 'undefined' && document.fullscreenElement !== null
+}
+
 export function getMaximizedFloatingTerminalBounds(): FloatingTerminalPanelBounds {
   const viewport = getViewport()
+  // Native full screen has no titlebar or traffic lights to clear, so the panel covers the whole screen.
+  if (isFloatingTerminalDocumentFullScreen()) {
+    return { left: 0, top: 0, width: viewport.width, height: viewport.height }
+  }
   const top = TITLEBAR_SAFE_TOP
   return {
     left: MAXIMIZED_MARGIN,

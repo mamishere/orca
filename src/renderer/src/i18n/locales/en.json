@@ -35852,5 +35852,9 @@
   "forms": {
     "required": "This field is required.",
     "port": "Enter a port from 1 to 65535."
+  },
+  "floatingWorkspace": {
+    "exitFullScreen": "Exit full screen",
+    "enterFullScreen": "Full screen"
   }
 }
