@@ -78,7 +78,8 @@ export const PLUGIN_PANEL_ICONS = [
   'branch',
   'file',
   'agent',
-  'link'
+  'link',
+  'mic'
 ] as const
 
 /** Icons added after the first set; older Orcas refuse them, so they raise the engine floor. */
