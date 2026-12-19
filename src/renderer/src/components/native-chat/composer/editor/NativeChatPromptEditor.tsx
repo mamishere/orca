@@ -45,6 +45,7 @@ import {
   stripNativeChatAddedText
 } from '../controls/native-chat-hidden-characters'
 import './native-chat-prompt-direction.css'
+import { useNativeChatTextDirection } from '../controls/native-chat-text-direction-preference'
 import { nativeChatProseDirection } from '../../native-chat-prose-direction'
 
 const NO_IMAGES: readonly string[] = []
@@ -58,7 +59,7 @@ export const NativeChatPromptEditor = memo(
 )
 
 function NativePromptEditor({
-  textDirection = 'auto',
+  textDirection: textDirectionOverride,
   scopeKey,
   positionTarget,
   imageRow = NO_IMAGES,
@@ -73,6 +74,8 @@ function NativePromptEditor({
   className,
   ...events
 }: NativeChatPromptEditorProps): React.JSX.Element {
+  const [sharedTextDirection] = useNativeChatTextDirection()
+  const textDirection = textDirectionOverride ?? sharedTextDirection
   const { textPositions, snapshot, initialContent } = useNativeChatPromptOpeningState(
     scopeKey,
     initialValue

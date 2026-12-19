@@ -1,8 +1,7 @@
-/* eslint-disable max-lines -- Why: the composer field keeps editor, pickers and send wiring together so focus and draft ordering stay one behavior surface. */
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/class-names'
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
@@ -97,7 +96,6 @@ export function NativeChatComposerField({
   // Save is disabled and so never focused: the box names why too, so Enter doing nothing is explained.
   const saveReasonId = useId()
   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
-  const [textDirection, setTextDirection] = useState<'auto' | 'ltr' | 'rtl'>('auto')
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
   const glowing = useNativeChatComposerGlow(draftScopeKey)
   const optionCount =
@@ -302,7 +300,6 @@ export function NativeChatComposerField({
             ) : null}
             <div className="group/suggestion relative">
               <NativeChatPromptEditor
-                textDirection={textDirection}
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
                 imageRow={imageRow}
@@ -392,8 +389,6 @@ export function NativeChatComposerField({
               )}
             >
               <NativeChatComposerActions
-                textDirection={textDirection}
-                onTextDirectionChange={setTextDirection}
                 editSession={editSession}
                 attachDisabled={attachDisabled}
                 dictationDisabled={dictationDisabled}

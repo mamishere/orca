@@ -25,14 +25,13 @@ import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButt
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatTextDirectionPicker } from './NativeChatTextDirectionPicker'
+import { useNativeChatTextDirection } from './native-chat-text-direction-preference'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 
 export type NativeChatComposerActionsProps = {
-  textDirection?: 'auto' | 'ltr' | 'rtl'
-  onTextDirectionChange?: (direction: 'auto' | 'ltr' | 'rtl') => void
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
   dictationDisabled: boolean
@@ -82,8 +81,6 @@ export type NativeChatComposerActionsProps = {
 
 // Memoized: typing re-renders the composer per keystroke, and these controls rarely change with it.
 export const NativeChatComposerActions = memo(function NativeChatComposerActions({
-  textDirection = 'auto',
-  onTextDirectionChange,
   editSession,
   attachDisabled,
   dictationDisabled,
@@ -118,6 +115,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   launchPrompt = false
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
+  const [textDirection, setTextDirection] = useNativeChatTextDirection()
   useUiLanguageRevision()
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
@@ -225,13 +223,13 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       onHoldEnd={onDictationHoldEnd}
     />
   )
-  const direction = onTextDirectionChange ? (
+  const direction = (
     <NativeChatTextDirectionPicker
       value={textDirection}
-      onChange={onTextDirectionChange}
+      onChange={setTextDirection}
       focusComposer={focusComposer}
     />
-  ) : null
+  )
   if (launchPrompt) {
     return (
       <div className="flex w-full items-center justify-between text-muted-foreground">
