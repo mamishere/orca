@@ -106,6 +106,22 @@ fs.cpSync(path.join(root, 'out', 'renderer'), path.join(packageRoot, 'out', 'ren
   recursive: true
 })
 
+// Why: the main process validates plugin icons from this official shared file, so `mic` must be allowed there too.
+const panelContribution = path.join(
+  packageRoot,
+  'out',
+  'shared',
+  'plugins',
+  'contributions',
+  'plugin-panel-contribution.js'
+)
+const panelContributionSource = fs.readFileSync(panelContribution, 'utf8')
+const withMicIcon = panelContributionSource.replace(/'link'(\s*)\]/, "'link',$1'mic'$1]")
+if (withMicIcon === panelContributionSource) {
+  throw new Error('plugin icon list not found; the official build changed')
+}
+fs.writeFileSync(panelContribution, withMicIcon)
+
 // Why: Orca Pro wears its own icon (white tile, VS Code blue mark) so it is never mistaken for the official Orca.
 const proIcon = path.join(root, 'local-pro', 'icon', 'orca-pro-1024.png')
 const iconset = path.join(buildRoot, 'orca-pro.iconset')
