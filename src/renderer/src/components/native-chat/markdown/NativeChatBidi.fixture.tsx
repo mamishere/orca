@@ -35,7 +35,7 @@ function BidiChat(): React.JSX.Element {
         <NativeChatMarkdown
           variant="document"
           content={
-            'اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید.\n\nبرنامه را ببند و System Settings ▸ Network ▸ Wi-Fi را ببین.\n\nبعد Settings -> Privacy را باز کن.'
+            'اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید.\n\nبرنامه را ببند و System Settings ▸ Network ▸ Wi-Fi را ببین.\n\nبعد Settings -> Privacy را باز کن.\n\nبهم بگی "I can’t provide."'
           }
         />
       </div>
@@ -178,6 +178,14 @@ export const bidi = defineFixture({
       getComputedStyle(items[2]).direction !== 'rtl'
     ) {
       throw new Error('List markers have the wrong direction')
+    }
+    const quoted = frame.querySelectorAll('[data-bidi-arrows] p')[3]
+    const quotedText = quoted.textContent!
+    if (
+      characterLeft(quoted, quotedText.indexOf('.')) <=
+      characterLeft(quoted, quotedText.indexOf('provide') + 6)
+    ) {
+      throw new Error('The period inside an English quote left its phrase')
     }
     for (const item of frame.querySelectorAll('[data-bidi-list] li')) {
       if (characterLeft(item, 0) <= characterLeft(item, item.textContent!.length - 1)) {

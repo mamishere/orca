@@ -40,6 +40,7 @@ import {
 import { CommentMarkdownWords } from './CommentMarkdownWords'
 import { rehypeTaskCheckboxGap } from './markdown-text-direction'
 import { rehypeBidiArrows } from '@/lib/markdown/rehype-bidi-arrows'
+import { rehypeBidiQuotedRuns } from '@/lib/markdown/rehype-bidi-quoted-runs'
 import {
   MemoizedMarkdown,
   useMarkdownBlocks,
@@ -81,7 +82,8 @@ const unknownHtmlRendersAsText = (html: string): boolean =>
 const rehypePlugins: MarkdownPlugins = [
   ...commentMarkdownRehypePlugins,
   rehypeTaskCheckboxGap,
-  rehypeBidiArrows
+  rehypeBidiArrows,
+  rehypeBidiQuotedRuns
 ]
 
 /** Keep extensions stable per surface; new objects rebuild components and remount their contents. */
@@ -110,7 +112,8 @@ function extensionRehypePlugins(
     rehypeRaw,
     [rehypeSanitize, { ...commentMarkdownSanitizeSchema, attributes }],
     rehypeTaskCheckboxGap,
-    rehypeBidiArrows
+    rehypeBidiArrows,
+    rehypeBidiQuotedRuns
   ]
 }
 
