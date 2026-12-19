@@ -60,14 +60,21 @@ function UserMessageMeta({
     <div
       // Hover-only, so find skips it.
       data-native-chat-find-skip
-      className={cn('mt-0.5 flex h-6 select-none items-center gap-1', USER_META_REVEAL)}
+      className={cn(
+        'mt-0.5 flex h-6 select-none items-center justify-between gap-3',
+        USER_META_REVEAL
+      )}
     >
-      {markdown ? <NativeChatCopyButton text={markdown} /> : null}
-      {markdown && replyable ? (
-        <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
-      ) : null}
-      <NativeChatMessageTimestamp timestamp={timestamp} focusable />
-      {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
+      <div className="flex items-center gap-1">
+        <NativeChatMessageTimestamp timestamp={timestamp} focusable />
+        {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
+      </div>
+      <div className="flex items-center gap-1">
+        {markdown && replyable ? (
+          <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
+        ) : null}
+        {markdown ? <NativeChatCopyButton text={markdown} /> : null}
+      </div>
     </div>
   )
 }
@@ -208,85 +215,92 @@ export function NativeChatUserMessageRow({
       {message.asker?.noAccess ? (
         <NativeChatConnectorNoAccessNote messageId={message.id} asker={message.asker} />
       ) : null}
-      {from ? (
-        <NativeChatAgentMessageCard
-          message={message}
-          from={from}
-          textAttachmentContent={structuredAttachments ? markdown : undefined}
-          runtimeContext={runtimeContext}
-          onRefolded={onRefolded}
-        />
-      ) : (
-        <NativeChatUserBubble className="select-text">
-          {temporary ? (
-            <PendingUserBubbleContent
-              messageId={message.id}
-              prose={prose}
-              markdown={markdown}
-              shownMarkdown={shownMarkdown}
-              drawn={drawn}
-              replyQuote={replyQuote}
-              structuredAttachments={structuredAttachments}
-              runtimeContext={runtimeContext}
-              onRefolded={onRefolded}
-            />
-          ) : markdown ? (
-            <>
+      <div
+        className={cn(
+          'flex min-w-0 flex-col gap-0.5',
+          from ? 'contents' : 'max-w-[80%] items-stretch'
+        )}
+      >
+        {from ? (
+          <NativeChatAgentMessageCard
+            message={message}
+            from={from}
+            textAttachmentContent={structuredAttachments ? markdown : undefined}
+            runtimeContext={runtimeContext}
+            onRefolded={onRefolded}
+          />
+        ) : (
+          <NativeChatUserBubble className="max-w-full select-text">
+            {temporary ? (
+              <PendingUserBubbleContent
+                messageId={message.id}
+                prose={prose}
+                markdown={markdown}
+                shownMarkdown={shownMarkdown}
+                drawn={drawn}
+                replyQuote={replyQuote}
+                structuredAttachments={structuredAttachments}
+                runtimeContext={runtimeContext}
+                onRefolded={onRefolded}
+              />
+            ) : markdown ? (
+              <>
+                <NativeChatImageAttachments
+                  blocks={prose}
+                  runtimeContext={runtimeContext}
+                  enablePreview={runtimeContext !== undefined}
+                />
+                {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
+                <NativeChatUserMessageBody
+                  messageId={message.id}
+                  markdown={shownMarkdown}
+                  drawnMarkdown={drawn}
+                  structuredAttachments={structuredAttachments}
+                  runtimeContext={runtimeContext}
+                  onRefolded={onRefolded}
+                />
+              </>
+            ) : (
               <NativeChatImageAttachments
                 blocks={prose}
                 runtimeContext={runtimeContext}
                 enablePreview={runtimeContext !== undefined}
               />
-              {replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
-              <NativeChatUserMessageBody
-                messageId={message.id}
-                markdown={shownMarkdown}
-                drawnMarkdown={drawn}
-                structuredAttachments={structuredAttachments}
-                runtimeContext={runtimeContext}
-                onRefolded={onRefolded}
-              />
-            </>
-          ) : (
-            <NativeChatImageAttachments
-              blocks={prose}
-              runtimeContext={runtimeContext}
-              enablePreview={runtimeContext !== undefined}
-            />
-          )}
-        </NativeChatUserBubble>
-      )}
-      {message.sentAs === 'goal' ? (
-        <div className="flex items-center gap-1 text-xs text-chat-foreground-faint">
-          <Goal className="size-3" aria-hidden />
-          <span>{t('components.native-chat.goal.sentAsGoal', 'Sent as goal')}</span>
-        </div>
-      ) : null}
-      {!from && message.unreadSteer ? (
-        <NativeChatDeliveryLine
-          notice={{
-            waiting: true,
-            text: t('components.native-chat.steer.unread', 'Waiting to be read')
-          }}
-          rowId={message.id}
-        />
-      ) : null}
-      {!from && message.notAnswered ? (
-        <p className="text-2xs text-chat-foreground-faint">
-          {message.notAnswered === 'stop'
-            ? t('components.native-chat.steer.notAnsweredStop', 'Not answered before Stop')
-            : t('components.native-chat.steer.notAnswered', 'Not answered')}
-        </p>
-      ) : null}
-      {showsMeta ? (
-        <UserMessageMeta
-          markdown={markdown}
-          messageId={message.id}
-          timestamp={message.timestamp}
-          replyable={replyable}
-          {...(rewindAction ? { rewind: rewindAction } : {})}
-        />
-      ) : null}
+            )}
+          </NativeChatUserBubble>
+        )}
+        {message.sentAs === 'goal' ? (
+          <div className="flex items-center gap-1 text-xs text-chat-foreground-faint">
+            <Goal className="size-3" aria-hidden />
+            <span>{t('components.native-chat.goal.sentAsGoal', 'Sent as goal')}</span>
+          </div>
+        ) : null}
+        {!from && message.unreadSteer ? (
+          <NativeChatDeliveryLine
+            notice={{
+              waiting: true,
+              text: t('components.native-chat.steer.unread', 'Waiting to be read')
+            }}
+            rowId={message.id}
+          />
+        ) : null}
+        {!from && message.notAnswered ? (
+          <p className="text-2xs text-chat-foreground-faint">
+            {message.notAnswered === 'stop'
+              ? t('components.native-chat.steer.notAnsweredStop', 'Not answered before Stop')
+              : t('components.native-chat.steer.notAnswered', 'Not answered')}
+          </p>
+        ) : null}
+        {showsMeta ? (
+          <UserMessageMeta
+            markdown={markdown}
+            messageId={message.id}
+            timestamp={message.timestamp}
+            replyable={replyable}
+            {...(rewindAction ? { rewind: rewindAction } : {})}
+          />
+        ) : null}
+      </div>
       {from ? null : <NativeChatSlackMirrorPostLine itemId={message.id} post={slackPost} />}
       {deliveryNotice?.text !== undefined && deliveryNotice.signIn ? (
         <NativeChatTranscriptSignInNotice
