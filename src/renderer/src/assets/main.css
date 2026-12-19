@@ -2501,10 +2501,10 @@ html.native-shell body > .status-bar-change-notice-card {
   transform: translateX(-50%);
 }
 
-/* The open right sidebar draws a 1px seam on its panel column's left edge (the container's first child). It uses the
-   section-divider color: --sidebar-border (7% white in dark) disappears against the frame. */
+/* The open right sidebar keeps a 1px seam on its panel column's left edge (the container's first child) for layout and
+   the drag handle; Orca Pro leaves it transparent so no light divider shows. */
 [data-shell-card] [data-right-sidebar-open] > :first-child {
-  border-left: 1px solid var(--worktree-sidebar-section-divider);
+  border-left: 1px solid transparent;
 }
 
 /* The right sidebar handle sits on that 1px left border; center the band on the line. */
