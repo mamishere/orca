@@ -37,6 +37,12 @@ function BidiChat(): React.JSX.Element {
           content="اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید."
         />
       </div>
+      <div data-bidi-list>
+        <NativeChatMarkdown
+          variant="document"
+          content={'- Skill ها را باز می‌کند.\n- Plan هم Skill نیست و یک گزینه است.'}
+        />
+      </div>
       <div data-bidi-compact>
         <NativeChatMarkdown
           variant="compact"
@@ -154,6 +160,11 @@ export const bidi = defineFixture({
       getComputedStyle(items[2]).direction !== 'rtl'
     ) {
       throw new Error('List markers have the wrong direction')
+    }
+    for (const item of frame.querySelectorAll('[data-bidi-list] li')) {
+      if (characterLeft(item, 0) <= characterLeft(item, item.textContent!.length - 1)) {
+        throw new Error('A Persian list item that starts with English reads left to right')
+      }
     }
     assertAligned(frame.querySelector('h1')!, 'rtl')
     const compact = frame.querySelectorAll('[data-bidi-compact] .comment-md-p')
