@@ -1,15 +1,6 @@
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Files,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Layers, PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -28,6 +19,12 @@ import {
 import { ActivityRailButton } from './ActivityRailButton'
 import { RevealCurrentRailButton } from './RevealCurrentRailButton'
 import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
+import {
+  railDestinationIcon as destinationIcon,
+  railDestinationLabel
+} from './app-rail-destination-presentation'
+import { useAppRailReorder } from './use-app-rail-reorder'
+import { orderAppRailDestinations } from '../../../../shared/settings/app-rail-destination-order'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
   APP_RAIL_ICON_SIZE,
@@ -45,7 +42,6 @@ import { partitionAppRail } from './app-rail-overflow'
 import { railItemOwningFocus } from './app-rail-focus-ownership'
 import { useWorkspaceListRegionPresent } from './workspace-list-region-presence'
 import {
-  APP_RAIL_DESTINATION_IDS,
   activateRailDestination,
   selectCurrentRailDestination,
   selectShownRailDestinationsKey,
@@ -74,6 +70,12 @@ export function AppRail({
   )
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
+  const savedOrder = useAppStoreKey('settings', (settings) => settings?.appRailDestinationOrder)
+  const previewOrder = useAppStoreKey(
+    'appRailPreview',
+    (preview) => preview?.preferences.appRailDestinationOrder
+  )
+  const destinationOrder = orderAppRailDestinations(previewOrder ?? savedOrder)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const setupProgress = useSetupGuideProgressSnapshot()
@@ -141,6 +143,7 @@ export function AppRail({
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
+  const { reorderProps, moveByKey } = useAppRailReorder(destinationOrder, railDestinations)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
 
   const renderedItems: AppRailItemId[] = [
@@ -235,55 +238,18 @@ export function AppRail({
   const toolsLabel = t('appRail.toolsLabel', 'App tools')
   const workspacesLabel = t('appRail.workspaces', 'Workspaces')
   // The list rows' labels and icons, so the rail reads the same.
-  const destinationLabel = (id: AppRailDestinationId): string => {
-    switch (id) {
-      case 'tasks':
-        return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
-      case 'automations':
-        return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
-      case 'artifacts':
-        return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
-      case 'skills':
-        return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
-      case 'plugins':
-        return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
-      case 'mobile':
-        return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
-    }
-  }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'tasks':
-        return <List {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
-      case 'skills':
-        return <BookOpen {...props} />
-      case 'plugins':
-        return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
-    }
-  }
+  const destinationLabel = (id: AppRailDestinationId): string => railDestinationLabel(t, id)
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => id !== 'plugins' || !isWebClientLocation()
-  ).map((id) => ({
-    id,
-    label: destinationLabel(id),
-    icon: destinationIcon(id, 14, undefined, 'size-3.5'),
-    shown: shownDestinationSet.has(id),
-    onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
-  }))
+  const customizeRows: AppRailCustomizeRow[] = destinationOrder
+    .filter((id) => id !== 'plugins' || !isWebClientLocation())
+    .map((id) => ({
+      id,
+      label: destinationLabel(id),
+      icon: destinationIcon(id, 14, undefined, 'size-3.5'),
+      shown: shownDestinationSet.has(id),
+      onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
+    }))
   // The Dock's "Turn Hiding On": a rail setting, so it sits below the page rows in the same menu.
   customizeRows.push({
     id: 'autoHide',
@@ -299,6 +265,9 @@ export function AppRail({
   const openSettings = (): void => useAppStore.getState().openSettingsPage()
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (moveByKey(event)) {
+      return
+    }
     const items = Array.from(
       toolbarRef.current?.querySelectorAll<HTMLElement>(`[${APP_RAIL_ITEM_ATTRIBUTE}]`) ?? []
     )
@@ -395,6 +364,7 @@ export function AppRail({
                 active={destinationActive(id)}
                 tabStop={tabStopItem === id}
                 onClick={() => activateRailDestination(id)}
+                {...reorderProps(id)}
               />
             </RailItem>
           ))}
