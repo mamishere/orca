@@ -122,6 +122,22 @@ if (withMicIcon === panelContributionSource) {
 }
 fs.writeFileSync(panelContribution, withMicIcon)
 
+// Why: the main bundle inlines its own copy of the plugin icon list, and that copy is what validates manifests.
+const chunksDir = path.join(packageRoot, 'out', 'main', 'chunks')
+let patchedInlineIcons = 0
+for (const name of fs.readdirSync(chunksDir)) {
+  const file = path.join(chunksDir, name)
+  const source = fs.readFileSync(file, 'utf8')
+  const next = source.replace('.agent.link`.split(`.`)', '.agent.link.mic`.split(`.`)')
+  if (next !== source) {
+    fs.writeFileSync(file, next)
+    patchedInlineIcons += 1
+  }
+}
+if (patchedInlineIcons === 0) {
+  throw new Error('inline plugin icon list not found; the official build changed')
+}
+
 // Why: macOS HTML full screen must take the whole window into its own Space; the renderer cannot ask for that itself.
 const mainEntry = path.join(packageRoot, 'out', 'main', 'index.js')
 const mainEntrySource = fs.readFileSync(mainEntry, 'utf8')
