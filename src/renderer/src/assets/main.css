@@ -1273,6 +1273,16 @@ body[data-modal-overlay-open]
 :is(.nc-d, .nc-d *) .native-chat-appearance,
 .native-chat-appearance.nc-d {
   --chat-canvas: #181818;
+  --chat-user-surface: #223d72;
+}
+
+/* Links on the blue bubble go pale and underlined so they stay distinct from the blue fill. */
+:is(.dark, .nc-d, .nc-d *) [data-chat-user-bubble]:not(.nc-l *) {
+  --chat-link: color-mix(in srgb, var(--chat-source-foreground) 82%, #9cc2ff);
+}
+
+:is(.dark, .nc-d, .nc-d *) [data-chat-user-bubble]:not(.nc-l *) .native-chat-markdown a {
+  text-decoration-color: color-mix(in srgb, currentColor 75%, transparent);
 }
 
 @layer base {
