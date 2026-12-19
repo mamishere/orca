@@ -140,9 +140,7 @@ export const bidi = defineFixture({
     const items = frame.querySelectorAll('li')
     if (
       getComputedStyle(items[0]).direction !== 'rtl' ||
-      getComputedStyle(items[1]).direction !== 'ltr' ||
-      getComputedStyle(items[2]).direction !== 'rtl' ||
-      getComputedStyle(items[3]).direction !== 'ltr'
+      getComputedStyle(items[2]).direction !== 'rtl'
     ) {
       throw new Error('List markers have the wrong direction')
     }

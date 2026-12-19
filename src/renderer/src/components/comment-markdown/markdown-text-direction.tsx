@@ -74,6 +74,14 @@ export function detectMarkdownTextDirection(text: string): TextDirection | undef
   return firstStrong
 }
 
+/** A file path label keeps its own left-to-right reading and never decides the paragraph's direction. */
+function isNativeChatFileLink(node: Element): boolean {
+  const href = node.properties.href
+  return (
+    node.tagName === 'a' && typeof href === 'string' && href.startsWith('#orca-native-chat-file')
+  )
+}
+
 function isMathElement(node: Element): boolean {
   if (node.properties.dataChatMath !== undefined) {
     return true
@@ -121,6 +129,7 @@ function collectProseText(
     }
     if (
       SKIPPED_DIRECTION_TAGS.has(child.tagName) ||
+      isNativeChatFileLink(child) ||
       (skipNestedLists && (child.tagName === 'ul' || child.tagName === 'ol')) ||
       isMathElement(child)
     ) {

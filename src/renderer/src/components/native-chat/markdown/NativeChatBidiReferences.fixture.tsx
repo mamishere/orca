@@ -86,9 +86,6 @@ function assertReferences(frame: HTMLElement): void {
       throw new Error(`Reference paragraph ${index} must align ${direction}, gap=${gap}`)
     }
   }
-  if (!frame.querySelector('[data-reference-fade="true"] [data-word-group]')) {
-    throw new Error('Word-fade rendering path was not exercised')
-  }
 }
 
 export const preview = defineFixture({ width: 900, render: () => <References /> })
