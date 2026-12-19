@@ -1,7 +1,8 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { consumeFloatingTerminalOpenMaximizedIntent } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
 import {
   getMaximizedFloatingTerminalBounds,
+  isFloatingTerminalDocumentFullScreen,
   resolveFloatingTerminalPanelBounds,
   resolveFloatingTerminalPanelCommittedBounds,
   shouldReconcileFloatingTerminalPanelBounds
@@ -99,6 +100,42 @@ export function useFloatingTerminalPanelMaximize({
     stagedBoundsRef
   ])
 
+  const [fullScreen, setFullScreen] = useState(false)
+  const enteredFullScreenRef = useRef(false)
+  const toggleFullScreen = useCallback(() => {
+    if (isFloatingTerminalDocumentFullScreen()) {
+      void document.exitFullscreen().catch(() => {})
+      return
+    }
+    maximizePanel()
+    enteredFullScreenRef.current = true
+    void document.documentElement.requestFullscreen().catch(() => {
+      enteredFullScreenRef.current = false
+    })
+  }, [maximizePanel])
+
+  useEffect(() => {
+    const syncFullScreen = (): void => {
+      const active = isFloatingTerminalDocumentFullScreen()
+      setFullScreen(active)
+      if (!active) {
+        enteredFullScreenRef.current = false
+      }
+      if (maximized) {
+        setBounds(getMaximizedFloatingTerminalBounds())
+      }
+    }
+    document.addEventListener('fullscreenchange', syncFullScreen)
+    return () => document.removeEventListener('fullscreenchange', syncFullScreen)
+  }, [maximized, setBounds])
+
+  useEffect(() => {
+    // Hiding the panel must not leave the window stuck in a full screen this panel started.
+    if (!open && enteredFullScreenRef.current && isFloatingTerminalDocumentFullScreen()) {
+      void document.exitFullscreen().catch(() => {})
+    }
+  }, [open])
+
   useEffect(() => {
     if (open && consumeFloatingTerminalOpenMaximizedIntent()) {
       maximizePanel()
@@ -128,7 +165,7 @@ export function useFloatingTerminalPanelMaximize({
     stagedBoundsRef
   ])
 
-  return { toggleMaximized }
+  return { toggleMaximized, toggleFullScreen, fullScreen }
 }
 
 export type FloatingTerminalPanelMaximize = ReturnType<typeof useFloatingTerminalPanelMaximize>
