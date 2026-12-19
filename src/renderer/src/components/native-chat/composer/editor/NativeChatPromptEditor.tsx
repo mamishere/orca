@@ -2,6 +2,7 @@ import {
   nativeChatDraftPositions,
   hasUnsavedNativeChatComposerDraftChange
 } from '../../drafts/native-chat-composer-draft-memory'
+import { useNativeChatComposerScrollKeep } from './use-native-chat-composer-scroll-keep'
 import { useNativeChatPromptOpeningState } from './use-native-chat-prompt-opening-state'
 import { resolveNativeChatPastedText } from '../../paste/native-chat-composer-pasted-text-references'
 import { NativeChatPastedTextScopeProvider } from './native-chat-pasted-text-state'
@@ -262,6 +263,7 @@ function NativePromptEditor({
     [editor, scopeKey, applyPosition, textPositions]
   )
   useNativeChatPromptEditorHandle(inputRef, editor, input)
+  useNativeChatComposerScrollKeep(editor)
   const languagePicker = useNativeChatComposerMarkdown(editor)
   useNativeChatComposerMount(scopeKey ?? '', input, isComposing, disabled)
 
