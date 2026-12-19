@@ -140,6 +140,13 @@ export function AppWorkspaceShell(props: {
   const scrollAnchorRef = useRef<VirtualizedScrollAnchor>(null)
   const sidebarScrollRefs = { scrollOffsetRef, scrollAnchorRef }
   const { setOpenWithFocus } = floatingWorkspace
+  // The rail carries the floating-button launcher; without a visible rail it stays floating so it is never unreachable.
+  const launcherOnRail =
+    useAppStoreKey(
+      'settings',
+      (settings) =>
+        (settings?.floatingTerminalTriggerLocation ?? 'floating-button') === 'floating-button'
+    ) && layout.appRailWidth > 0
   // `orca plugin shot` captures the right sidebar, which the parked launcher floats over.
   const capturingPluginShot = usePluginViewCaptureStore((s) => s.capturing)
   const toggleFloatingWorkspace = useCallback(
@@ -218,6 +225,7 @@ export function AppWorkspaceShell(props: {
                 <AppRail
                   listVisible={layout.showSidebar && layout.sidebarOpen}
                   style={layout.leftSidebarStyle}
+                  floatingWorkspaceOpen={floatingWorkspace.open}
                 />
               }
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
@@ -324,6 +332,7 @@ export function AppWorkspaceShell(props: {
         ) : null}
         {/* Why: outside the content column so the parked launcher stays above the right sidebar too; hide while Settings is shown (unless open) so it never covers Settings switches. */}
         {floatingWorkspace.showToggleButton &&
+        !launcherOnRail &&
         !capturingPluginShot &&
         (layout.activeView !== 'settings' || floatingWorkspace.open) ? (
           <MemoFloatingTerminalToggleButton
