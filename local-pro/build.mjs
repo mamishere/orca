@@ -122,6 +122,38 @@ if (withMicIcon === panelContributionSource) {
 }
 fs.writeFileSync(panelContribution, withMicIcon)
 
+// Why: macOS HTML full screen must take the whole window into its own Space; the renderer cannot ask for that itself.
+const mainEntry = path.join(packageRoot, 'out', 'main', 'index.js')
+const mainEntrySource = fs.readFileSync(mainEntry, 'utf8')
+const mainExport = "module.exports = require('./main-runtime.js')"
+if (!mainEntrySource.includes(mainExport)) {
+  throw new Error('main entry export not found; the official build changed')
+}
+const nativeFullScreen = `if (process.platform === 'darwin') {
+  try {
+    const { app, BrowserWindow } = require('electron')
+    app.on('web-contents-created', (_event, contents) => {
+      let enteredByHtml = false
+      contents.on('enter-html-full-screen', () => {
+        const window = BrowserWindow.fromWebContents(contents)
+        if (window && !window.isFullScreen()) {
+          enteredByHtml = true
+          window.setFullScreen(true)
+        }
+      })
+      contents.on('leave-html-full-screen', () => {
+        const window = BrowserWindow.fromWebContents(contents)
+        if (enteredByHtml && window && window.isFullScreen()) {
+          window.setFullScreen(false)
+        }
+        enteredByHtml = false
+      })
+    })
+  } catch {}
+}
+`
+fs.writeFileSync(mainEntry, mainEntrySource.replace(mainExport, nativeFullScreen + mainExport))
+
 // Why: Orca Pro wears its own icon (white tile, VS Code blue mark) so it is never mistaken for the official Orca.
 const proIcon = path.join(root, 'local-pro', 'icon', 'orca-pro-1024.png')
 const iconset = path.join(buildRoot, 'orca-pro.iconset')
