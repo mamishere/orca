@@ -70,8 +70,37 @@ fs.mkdirSync(buildRoot, { recursive: true })
 fs.rmSync(stagedApp, { recursive: true, force: true })
 fs.rmSync(packageRoot, { recursive: true, force: true })
 run('/bin/cp', ['-cR', sourceApp, stagedApp])
-asar.extractAll(originalAsar, packageRoot)
 const header = asar.getRawHeader(originalAsar).header
+const originalUnpacked = `${originalAsar}.unpacked`
+
+// Why: official builds list files as unpacked that are absent on disk; skip them as the app does.
+function extractAvailable(entry, relative) {
+  for (const [name, child] of Object.entries(entry.files ?? {})) {
+    const next = relative ? `${relative}/${name}` : name
+    const target = path.join(packageRoot, next)
+    if (child.files) {
+      fs.mkdirSync(target, { recursive: true })
+      extractAvailable(child, next)
+    } else if (child.link) {
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.symlinkSync(child.link, target)
+    } else if (child.unpacked) {
+      const source = path.join(originalUnpacked, next)
+      if (fs.existsSync(source)) {
+        fs.mkdirSync(path.dirname(target), { recursive: true })
+        fs.copyFileSync(source, target)
+      }
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.writeFileSync(target, asar.extractFile(originalAsar, next))
+      if (child.executable) {
+        fs.chmodSync(target, 0o755)
+      }
+    }
+  }
+}
+fs.mkdirSync(packageRoot, { recursive: true })
+extractAvailable(header, '')
 fs.rmSync(path.join(packageRoot, 'out', 'renderer'), { recursive: true })
 fs.cpSync(path.join(root, 'out', 'renderer'), path.join(packageRoot, 'out', 'renderer'), {
   recursive: true
