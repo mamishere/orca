@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the composer field keeps editor, pickers and send wiring together so focus and draft ordering stay one behavior surface. */
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'

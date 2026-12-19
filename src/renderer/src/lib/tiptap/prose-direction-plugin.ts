@@ -24,7 +24,9 @@ export function createProseDirectionPlugin({
         dir = proseDirection(readText(node))
         directions.set(node, dir)
       }
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir, [attribute]: dir }))
+      if (dir === 'rtl') {
+        decorations.push(Decoration.node(pos, pos + node.nodeSize, { dir, [attribute]: dir }))
+      }
     })
     return DecorationSet.create(doc, decorations)
   }
