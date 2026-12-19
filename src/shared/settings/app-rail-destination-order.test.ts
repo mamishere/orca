@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { orderAppRailDestinations, reorderRailDestinations } from './app-rail-destination-order'
+import {
+  applyVisibleRailLayout,
+  moveRailLayoutItem,
+  orderAppRailDestinations,
+  orderAppRailLayout
+} from './app-rail-destination-order'
 
-describe('app rail destination order', () => {
-  it('lists every page once, whatever was saved', () => {
-    expect(orderAppRailDestinations(['mobile', 'nope', 'tasks', 'mobile', 7])).toEqual([
+describe('app rail layout', () => {
+  it('lists every item once, whatever was saved', () => {
+    expect(orderAppRailLayout(['mobile', 'nope', 'tasks', 'mobile', 7])).toEqual([
+      'workspaces',
+      'activity',
+      'mobile',
+      'tasks',
+      'automations',
+      'artifacts',
+      'skills',
+      'plugins',
+      'spacer',
+      'revealCurrent',
+      'workspaceBoard',
+      'floatingWorkspace'
+    ])
+    expect(orderAppRailDestinations(['mobile', 'tasks'])).toEqual([
       'mobile',
       'tasks',
       'automations',
@@ -11,21 +30,30 @@ describe('app rail destination order', () => {
       'skills',
       'plugins'
     ])
-    expect(orderAppRailDestinations(undefined)).toEqual([
+  })
+
+  it('moves an item to the bottom group and keeps hidden items in their slots', () => {
+    const full = orderAppRailLayout(undefined)
+    const visible = full.filter((id) => id !== 'activity' && id !== 'workspaceBoard')
+    const next = moveRailLayoutItem(visible, 'tasks', 'bottom', 1)
+    expect(next.slice(next.indexOf('spacer') + 1)).toEqual([
+      'revealCurrent',
       'tasks',
+      'floatingWorkspace'
+    ])
+    expect(applyVisibleRailLayout(full, visible, next)).toEqual([
+      'workspaces',
+      'activity',
       'automations',
       'artifacts',
       'skills',
       'plugins',
-      'mobile'
+      'mobile',
+      'spacer',
+      'revealCurrent',
+      'workspaceBoard',
+      'tasks',
+      'floatingWorkspace'
     ])
-  })
-
-  it('moves a visible page without disturbing hidden or folded ones', () => {
-    const full = ['tasks', 'automations', 'artifacts', 'skills', 'plugins', 'mobile'] as const
-    // automations is hidden, so it keeps its slot while skills moves to the front of the visible pages.
-    expect(
-      reorderRailDestinations(full, ['tasks', 'artifacts', 'skills', 'plugins'], 'skills', 0)
-    ).toEqual(['skills', 'automations', 'tasks', 'artifacts', 'plugins', 'mobile'])
   })
 })

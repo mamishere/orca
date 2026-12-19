@@ -1,4 +1,4 @@
-import { orderAppRailDestinations } from '../../../shared/settings/app-rail-destination-order'
+import { orderAppRailLayout } from '../../../shared/settings/app-rail-destination-order'
 import { publishSettingsUpdate } from './settings-update-effects'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
@@ -111,9 +111,7 @@ export function updateSettings(
     sanitizedUpdates.appRailAutoHide = updates.appRailAutoHide === true
   }
   if ('appRailDestinationOrder' in updates) {
-    sanitizedUpdates.appRailDestinationOrder = orderAppRailDestinations(
-      updates.appRailDestinationOrder
-    )
+    sanitizedUpdates.appRailDestinationOrder = orderAppRailLayout(updates.appRailDestinationOrder)
   }
   if ('experimentalActivityCenter' in updates) {
     const railEnabled =

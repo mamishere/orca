@@ -1,41 +1,35 @@
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Layers, PanelLeftDashed } from 'lucide-react'
+import { PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
-import { WORKSPACE_LIST_REGION_ID, selectAppRailAutoHide } from './app-rail-layout'
+import { selectAppRailAutoHide } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
 import { trackAppRailAutoHideToggled } from './app-rail-telemetry'
-import { activateListRailItem, navigateFromRail } from './app-rail-navigation'
 import {
   decodeRailListState,
   selectRailListState,
   selectRevealCurrentShown
 } from './app-rail-list-state'
-import { ActivityRailButton } from './ActivityRailButton'
-import { RevealCurrentRailButton } from './RevealCurrentRailButton'
-import { WorkspaceBoardRailButton } from './WorkspaceBoardRailButton'
-import { FloatingWorkspaceRailButton } from './FloatingWorkspaceRailButton'
+import { AppRailLayoutItem, type AppRailLayoutItemContext } from './AppRailLayoutItem'
 import {
   railDestinationIcon as destinationIcon,
   railDestinationLabel
 } from './app-rail-destination-presentation'
 import { useAppRailReorder } from './use-app-rail-reorder'
-import { orderAppRailDestinations } from '../../../../shared/settings/app-rail-destination-order'
-import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import {
-  APP_RAIL_ICON_SIZE,
-  APP_RAIL_ICON_STROKE_WIDTH,
-  APP_RAIL_ITEM_ATTRIBUTE,
-  AppRailButton,
-  RailItem,
-  isAppRailItemId,
-  type AppRailItemId
-} from './AppRailButton'
+  APP_RAIL_SPACER,
+  orderAppRailDestinations,
+  orderAppRailLayout,
+  splitRailLayout,
+  type AppRailLayoutId
+} from '../../../../shared/settings/app-rail-destination-order'
+import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
+import { APP_RAIL_ITEM_ATTRIBUTE, isAppRailItemId, type AppRailItemId } from './AppRailButton'
 import { AppRailMoreMenu, useAppRailSlotCapacity } from './AppRailMoreMenu'
 import { AppRailCustomizeMenu, type AppRailCustomizeRow } from './AppRailCustomizeMenu'
 import { AppRailAccountMenu } from './AppRailAccountMenu'
@@ -84,7 +78,8 @@ export function AppRail({
     'appRailPreview',
     (preview) => preview?.preferences.appRailDestinationOrder
   )
-  const destinationOrder = orderAppRailDestinations(previewOrder ?? savedOrder)
+  const railLayout = orderAppRailLayout(previewOrder ?? savedOrder)
+  const destinationOrder = orderAppRailDestinations(railLayout)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
   const setupProgress = useSetupGuideProgressSnapshot()
@@ -155,17 +150,22 @@ export function AppRail({
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
-  const { reorderProps, moveByKey } = useAppRailReorder(destinationOrder, railDestinations)
-  const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
+  const layoutShown = (id: AppRailLayoutId): boolean =>
+    id === 'workspaces' ||
+    id === APP_RAIL_SPACER ||
+    (id === 'activity' && activityInbox) ||
+    (id === 'revealCurrent' && revealCurrentShown) ||
+    (id === 'workspaceBoard' && workspaceBoardShown) ||
+    (id === 'floatingWorkspace' && floatingWorkspaceShown) ||
+    railDestinations.some((destination) => destination === id)
+  const shownLayout = railLayout.filter(layoutShown)
+  const { top: topItems, bottom: bottomItems } = splitRailLayout(shownLayout)
+  const { reorderProps, moveByKey } = useAppRailReorder(railLayout, topItems, bottomItems)
 
   const renderedItems: AppRailItemId[] = [
-    'workspaces',
-    ...(activityInbox ? (['activity'] as const) : []),
-    ...railDestinations,
+    ...topItems.filter(isAppRailItemId),
     partition.more ? 'more' : 'customize',
-    ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
-    ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
-    ...(floatingWorkspaceShown ? (['floatingWorkspace'] as const) : []),
+    ...bottomItems.filter(isAppRailItemId),
     'account'
   ]
   const shownCurrentDestination =
@@ -252,6 +252,19 @@ export function AppRail({
   const workspacesLabel = t('appRail.workspaces', 'Workspaces')
   // The list rows' labels and icons, so the rail reads the same.
   const destinationLabel = (id: AppRailDestinationId): string => railDestinationLabel(t, id)
+  const layoutContext: AppRailLayoutItemContext = {
+    tabStopItem,
+    workspacesLabel,
+    workspacesActive,
+    activityActive,
+    listShowsWorkspaces,
+    listVisible,
+    listRegionPresent,
+    floatingWorkspaceOpen,
+    currentDestination,
+    label: destinationLabel,
+    reorder: reorderProps
+  }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
   const customizeRows: AppRailCustomizeRow[] = destinationOrder
@@ -334,52 +347,8 @@ export function AppRail({
         onFocus={handleFocus}
       >
         <div className="flex flex-col items-center gap-3.5">
-          <RailItem tooltip={workspacesLabel}>
-            <AppRailButton
-              itemId="workspaces"
-              icon={
-                <Layers
-                  size={APP_RAIL_ICON_SIZE}
-                  strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-                  aria-hidden
-                />
-              }
-              label={workspacesLabel}
-              active={workspacesActive}
-              // Expansion describes only the content actually in the list column.
-              aria-expanded={listShowsWorkspaces ? listVisible : undefined}
-              aria-controls={
-                listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
-              }
-              tabStop={tabStopItem === 'workspaces'}
-              onClick={() =>
-                navigateFromRail(() => activateListRailItem(useAppStore, 'workspaces'))
-              }
-            />
-          </RailItem>
-          {activityInbox ? (
-            <ActivityRailButton
-              active={activityActive}
-              expanded={listShowsWorkspaces ? undefined : listVisible}
-              controls={
-                !listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
-              }
-              tabStop={tabStopItem === 'activity'}
-              onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
-            />
-          ) : null}
-          {railDestinations.map((id) => (
-            <RailItem key={id} tooltip={destinationLabel(id)}>
-              <AppRailButton
-                itemId={id}
-                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
-                label={destinationLabel(id)}
-                active={destinationActive(id)}
-                tabStop={tabStopItem === id}
-                onClick={() => activateRailDestination(id)}
-                {...reorderProps(id)}
-              />
-            </RailItem>
+          {topItems.map((id) => (
+            <AppRailLayoutItem key={id} id={id} ctx={layoutContext} />
           ))}
           {partition.more ? (
             <AppRailMoreMenu
@@ -389,7 +358,7 @@ export function AppRail({
                 id,
                 label: destinationLabel(id),
                 icon: destinationIcon(id, 14),
-                current: destinationActive(id),
+                current: id === currentDestination,
                 // Automations focuses its own title when opened.
                 ownsFocusOnOpen: id === 'automations',
                 onSelect: () => activateRailDestination(id)
@@ -400,18 +369,9 @@ export function AppRail({
           )}
         </div>
         <div className="flex flex-col items-center gap-3.5">
-          {revealCurrentShown ? (
-            <RevealCurrentRailButton tabStop={tabStopItem === 'revealCurrent'} />
-          ) : null}
-          {workspaceBoardShown ? (
-            <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
-          ) : null}
-          {floatingWorkspaceShown ? (
-            <FloatingWorkspaceRailButton
-              open={floatingWorkspaceOpen}
-              tabStop={tabStopItem === 'floatingWorkspace'}
-            />
-          ) : null}
+          {bottomItems.map((id) => (
+            <AppRailLayoutItem key={id} id={id} ctx={layoutContext} />
+          ))}
           <AppRailAccountMenu
             help={help}
             milestones={milestones}

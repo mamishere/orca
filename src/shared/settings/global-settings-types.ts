@@ -1,4 +1,4 @@
-import type { AppRailDestinationId } from './app-rail-destination-order'
+import type { AppRailLayoutId } from './app-rail-destination-order'
 import type { AgentLaunchChoices } from '../agent-launch/choices/agent-launch-choices'
 import type { TelemetrySettings } from '../telemetry/telemetry-settings-types'
 import type { BrowserProfileScope } from '../browser/profiles/browser-profile-scope'
@@ -452,8 +452,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAppRail?: boolean
   /** App rail slides off-screen and peeks back on left-edge hover or keyboard focus, like the macOS Dock's auto-hide. */
   appRailAutoHide?: boolean
-  /** Order of the app rail's pages below Workspaces; pages it does not list keep their default place at the end. */
-  appRailDestinationOrder?: AppRailDestinationId[]
+  /** Order of the app rail's items; those after the spacer sit at the bottom. Items it does not list keep their default place. */
+  appRailDestinationOrder?: AppRailLayoutId[]
   /** Experimental: Activity Center inbox on the app rail for agents and bots needing attention; requires experimentalAppRail. */
   experimentalActivityCenter?: boolean
   /** Set after the one-time legacy Agents tab introduction has been acknowledged. */

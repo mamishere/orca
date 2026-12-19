@@ -12,7 +12,13 @@ import {
 } from './AppRailButton'
 
 /** The list footer's Workspace board toggle, on the rail while the Workspaces list is in front. */
-export function WorkspaceBoardRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
+export function WorkspaceBoardRailButton({
+  tabStop,
+  reorder
+}: {
+  tabStop: boolean
+  reorder?: React.ComponentProps<'button'>
+}): React.JSX.Element {
   const t = useTranslate()
   const open = useWorkspaceBoardOpenState()
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
@@ -49,6 +55,7 @@ export function WorkspaceBoardRailButton({ tabStop }: { tabStop: boolean }): Rea
         tabStop={tabStop}
         // The sidebar owns the board panel; the same event the app command and shortcut use toggles it.
         onClick={() => window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))}
+        {...reorder}
       />
     </RailItem>
   )

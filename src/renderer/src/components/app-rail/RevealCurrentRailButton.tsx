@@ -10,7 +10,13 @@ import {
 } from './AppRailButton'
 
 /** The list footer's Reveal current, on the rail above the account button while the Workspaces list is in front. */
-export function RevealCurrentRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
+export function RevealCurrentRailButton({
+  tabStop,
+  reorder
+}: {
+  tabStop: boolean
+  reorder?: React.ComponentProps<'button'>
+}): React.JSX.Element {
   const control = useRevealCurrentControl()
   const unavailable = control.reasonText !== null
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
@@ -45,6 +51,7 @@ export function RevealCurrentRailButton({ tabStop }: { tabStop: boolean }): Reac
         tabStop={tabStop}
         aria-disabled={unavailable || undefined}
         onClick={control.onClick}
+        {...reorder}
         // Off reads as off: no pointer and a mark that stays dim on hover.
         className={
           unavailable

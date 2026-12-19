@@ -19,10 +19,12 @@ import {
 /** The floating workspace's launcher when its location is the left rail. */
 export function FloatingWorkspaceRailButton({
   open,
-  tabStop
+  tabStop,
+  reorder
 }: {
   open: boolean
   tabStop: boolean
+  reorder?: React.ComponentProps<'button'>
 }): React.JSX.Element {
   const t = useTranslate()
   const shortcutLabel = useFloatingWorkspaceShortcutLabel('floatingTerminal.toggle')
@@ -49,6 +51,7 @@ export function FloatingWorkspaceRailButton({
           pressed={open}
           tabStop={tabStop}
           onClick={() => window.dispatchEvent(new CustomEvent(TOGGLE_FLOATING_TERMINAL_EVENT))}
+          {...reorder}
         />
         {!open && hasUnread ? (
           <span

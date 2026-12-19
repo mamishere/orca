@@ -26,13 +26,15 @@ export function ActivityRailButton({
   expanded,
   controls,
   tabStop,
-  onClick
+  onClick,
+  reorder
 }: {
   active: boolean
   expanded: boolean | undefined
   controls: string | undefined
   tabStop: boolean
   onClick: () => void
+  reorder?: React.ComponentProps<'button'>
 }): React.JSX.Element {
   const t = useTranslate()
   const label = t('appRail.activity', 'Activity')
@@ -59,6 +61,7 @@ export function ActivityRailButton({
         onPointerEnter={preloadActivityInbox}
         onFocus={preloadActivityInbox}
         onClick={onClick}
+        {...reorder}
       />
     </RailItem>
   )
