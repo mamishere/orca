@@ -25,6 +25,12 @@
   margin-inline-start: 1.5em;
 }
 
+.bidi-arrow-forward:dir(rtl) {
+  /* The glyph alone is atomic; the arrow's own span stays inline so its direction marks still split the runs. */
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
 .bidi-arrow::before,
 .bidi-arrow::after {
   content: '\200F';

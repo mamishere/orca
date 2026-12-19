@@ -3,7 +3,14 @@ import { RTL_LETTER_PATTERN } from '../../../../shared/text/first-strong-text-di
 
 const PROSE_TAGS = new Set(['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'th', 'td', 'summary'])
 const LITERAL_TAGS = new Set(['pre', 'code', 'kbd', 'samp', 'math', 'svg', 'script', 'style'])
-const HORIZONTAL_ARROW = /[←→↔⇐⇒⇔⟵⟶⟷⬅➡➜➔]/u
+const FORWARD_ARROW = '→⇒⟶➡➜➔▸▶►‣➤➙➞➝➛⮕'
+const BACKWARD_ARROW = '←⇐⟵⬅◂◀◄'
+const TWO_WAY_ARROW = '↔⇔⟷'
+// Guillemets stay out: Persian uses « » as quotation marks.
+const ARROW_PATTERN = `(?:->|=>|[${FORWARD_ARROW}${BACKWARD_ARROW}${TWO_WAY_ARROW}])`
+const HORIZONTAL_ARROW = new RegExp(ARROW_PATTERN, 'u')
+const ARROW_SPLIT = new RegExp(`(${ARROW_PATTERN})`, 'u')
+const FORWARD_ARROW_PATTERN = new RegExp(`^(?:->|=>|[${FORWARD_ARROW}])$`, 'u')
 
 function proseText(node: ElementContent): string {
   if (node.type === 'text') {
@@ -28,7 +35,7 @@ function wrapArrows(node: Element): void {
       }
       children.push(child)
     } else if (child.type === 'text' && HORIZONTAL_ARROW.test(child.value)) {
-      for (const part of child.value.split(/([←→↔⇐⇒⇔⟵⟶⟷⬅➡➜➔])/u)) {
+      for (const part of child.value.split(ARROW_SPLIT)) {
         if (!part) {
           continue
         }
@@ -38,7 +45,16 @@ function wrapArrows(node: Element): void {
                 type: 'element',
                 tagName: 'span',
                 properties: { className: ['bidi-arrow'] },
-                children: [{ type: 'text', value: part }]
+                children: [
+                  FORWARD_ARROW_PATTERN.test(part)
+                    ? {
+                        type: 'element',
+                        tagName: 'span',
+                        properties: { className: ['bidi-arrow-forward'] },
+                        children: [{ type: 'text', value: part }]
+                      }
+                    : { type: 'text', value: part }
+                ]
               }
             : { type: 'text', value: part }
         )
@@ -51,7 +67,8 @@ function wrapArrows(node: Element): void {
 }
 
 /** In Persian prose an arrow joins Latin words in reading order; a strong right-to-left mark keeps
- *  neighbouring Latin runs from fusing into one left-to-right run that reads backwards. */
+ *  neighbouring Latin runs from fusing into one left-to-right run that reads backwards. Right-pointing
+ *  arrows are mirrored (CSS) so they point along that right-to-left reading. */
 export function rehypeBidiArrows(): (tree: Root) => void {
   return (tree) => {
     function visit(node: Root | Element): void {

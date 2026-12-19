@@ -34,7 +34,9 @@ function BidiChat(): React.JSX.Element {
       <div data-bidi-arrows>
         <NativeChatMarkdown
           variant="document"
-          content="اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید."
+          content={
+            'اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید.\n\nبرنامه را ببند و System Settings ▸ Network ▸ Wi-Fi را ببین.\n\nبعد Settings -> Privacy را باز کن.'
+          }
         />
       </div>
       <div data-bidi-list>
@@ -153,6 +155,22 @@ export const bidi = defineFixture({
     const at = (word: string): number => characterLeft(arrows, arrows.textContent!.indexOf(word))
     if (!(at('Xcode') > at('Settings') && at('Settings') > at('Accounts'))) {
       throw new Error('Arrow-joined English words read backwards in Persian text')
+    }
+    const steps = frame.querySelectorAll('[data-bidi-arrows] p')[1]
+    const step = (word: string): number => characterLeft(steps, steps.textContent!.indexOf(word))
+    if (!(step('System') > step('Network') && step('Network') > step('Wi-Fi'))) {
+      throw new Error('A triangle-joined path reads backwards in Persian text')
+    }
+    const plain = frame.querySelectorAll('[data-bidi-arrows] p')[2]
+    if (
+      characterLeft(plain, plain.textContent!.indexOf('Settings')) <=
+      characterLeft(plain, plain.textContent!.indexOf('Privacy'))
+    ) {
+      throw new Error('An ASCII arrow path reads backwards in Persian text')
+    }
+    const forward = frame.querySelector('[data-bidi-arrows] .bidi-arrow-forward')!
+    if (getComputedStyle(forward).transform === 'none') {
+      throw new Error('A forward arrow in Persian text is not mirrored')
     }
     const items = frame.querySelectorAll('li')
     if (
