@@ -106,6 +106,34 @@ fs.cpSync(path.join(root, 'out', 'renderer'), path.join(packageRoot, 'out', 'ren
   recursive: true
 })
 
+// Why: Orca Pro wears its own icon (white tile, VS Code blue mark) so it is never mistaken for the official Orca.
+const proIcon = path.join(root, 'local-pro', 'icon', 'orca-pro-1024.png')
+const iconset = path.join(buildRoot, 'orca-pro.iconset')
+fs.rmSync(iconset, { recursive: true, force: true })
+fs.mkdirSync(iconset, { recursive: true })
+for (const base of [16, 32, 128, 256, 512]) {
+  for (const scale of [1, 2]) {
+    const name = `icon_${base}x${base}${scale === 2 ? '@2x' : ''}.png`
+    const size = String(base * scale)
+    run('/usr/bin/sips', ['-z', size, size, proIcon, '--out', path.join(iconset, name)])
+  }
+}
+run('/usr/bin/iconutil', [
+  '-c',
+  'icns',
+  iconset,
+  '-o',
+  path.join(stagedApp, 'Contents', 'Resources', 'icon.icns')
+])
+run('/usr/bin/sips', [
+  '-z',
+  '256',
+  '256',
+  proIcon,
+  '--out',
+  path.join(packageRoot, 'resources', 'icon.png')
+])
+
 function originalEntry(name) {
   let entry = header
   for (const segment of name.split('/')) {
