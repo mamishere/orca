@@ -1267,6 +1267,14 @@ body[data-modal-overlay-open]
   );
 }
 
+/* Orca Pro: a darker chat canvas in dark mode, whatever source colors the chat derives from. */
+.dark,
+.dark .native-chat-appearance:not(.nc-l, .nc-l *),
+:is(.nc-d, .nc-d *) .native-chat-appearance,
+.native-chat-appearance.nc-d {
+  --chat-canvas: #181818;
+}
+
 @layer base {
   *,
   *::before,
@@ -1896,6 +1904,18 @@ body[data-modal-overlay-open]
   border: none;
   border-radius: 0;
   background-color: transparent;
+}
+
+/* The same beside the open workspace list: square left corners, so no rounded notch is left against the list's seam. */
+[data-shell-card]
+  [data-workspace-shell-content]:not(
+    [data-shell-card-inset-left],
+    [data-shell-card-below-header],
+    [data-shell-card-settings],
+    [data-shell-card-page]
+  ) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 /* Beside an open left sidebar the card meets its seam, so its left corners are square like the right ones next to the right sidebar. */
