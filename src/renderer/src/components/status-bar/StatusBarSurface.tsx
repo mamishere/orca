@@ -113,7 +113,7 @@ export function StatusBarSurface({
         ref={attachSidewaysWheel}
         className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none"
       >
-        <div className="flex w-max items-center gap-3 px-1">
+        <div className="flex w-max items-center gap-1.5 px-1">
           {!isPairedWebClientWindow() ? (
             <>
               <PluginStatusBarItems alignment="right" />
