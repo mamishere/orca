@@ -24,3 +24,8 @@
   li[data-prose-direction='rtl']:not([data-type='taskItem']):not(.task-list-item) {
   margin-inline-start: 1.5em;
 }
+
+.bidi-arrow::before,
+.bidi-arrow::after {
+  content: '\200F';
+}

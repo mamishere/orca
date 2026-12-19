@@ -92,6 +92,7 @@ function remarkLocalFileLinks() {
   }
 }
 import { rehypeProseDirection } from '@/lib/markdown/rehype-prose-direction'
+import { rehypeBidiArrows } from '@/lib/markdown/rehype-bidi-arrows'
 
 // Authored ids are prefixed by the sanitizer; heading slugs are not.
 export const MARKDOWN_PREVIEW_HTML_ID_PREFIX = 'user-content-'
@@ -160,7 +161,8 @@ export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   [rehypeSanitize, markdownPreviewSanitizeSchema],
   rehypeSlug,
-  rehypeProseDirection
+  rehypeProseDirection,
+  rehypeBidiArrows
 ]
 export const MARKDOWN_REHYPE_EXPANSION_PLUGINS: MarkdownPluginList = [
   rehypePierreHighlight,

@@ -31,6 +31,12 @@ function BidiChat(): React.JSX.Element {
       <div data-bidi-stream>
         <NativeChatMarkdown variant="document" content={tail} streaming />
       </div>
+      <div data-bidi-arrows>
+        <NativeChatMarkdown
+          variant="document"
+          content="اول Xcode ← Settings ← Accounts: Apple ID را اضافه کنید."
+        />
+      </div>
       <div data-bidi-compact>
         <NativeChatMarkdown
           variant="compact"
@@ -137,6 +143,11 @@ export const bidi = defineFixture({
     }
     const composer = frame.querySelector('[data-native-chat-prompt-editor]')!
     composer.querySelectorAll('p').forEach((p, index) => assertAligned(p, DIRECTIONS[index]))
+    const arrows = frame.querySelector('[data-bidi-arrows] p')!
+    const at = (word: string): number => characterLeft(arrows, arrows.textContent!.indexOf(word))
+    if (!(at('Xcode') > at('Settings') && at('Settings') > at('Accounts'))) {
+      throw new Error('Arrow-joined English words read backwards in Persian text')
+    }
     const items = frame.querySelectorAll('li')
     if (
       getComputedStyle(items[0]).direction !== 'rtl' ||
