@@ -143,16 +143,25 @@ function collectProseText(
   return budget
 }
 
+/** Prose blocks take RTL when any Persian/Arabic letter appears; lists keep the majority rule so
+ *  item-versus-list isolation stays meaningful. */
 export function markdownNodeDirection(
   node?: Element,
-  options?: { skipNestedLists?: boolean }
+  options?: { skipNestedLists?: boolean; majority?: boolean }
 ): TextDirection | undefined {
   if (!node) {
     return undefined
   }
   const parts: string[] = []
   collectProseText(node, parts, options?.skipNestedLists === true, DIRECTION_SAMPLE_CHARS)
-  return parts.length === 0 ? undefined : detectMarkdownTextDirection(parts.join(''))
+  if (parts.length === 0) {
+    return undefined
+  }
+  const text = parts.join('')
+  if (!options?.majority && RTL_LETTER_PATTERN.test(text)) {
+    return 'rtl'
+  }
+  return detectMarkdownTextDirection(text)
 }
 
 const MarkdownListDirectionContext = createContext<TextDirection | undefined>(undefined)
@@ -311,7 +320,7 @@ export function MarkdownList({
   className: string
   children?: React.ReactNode
 }): React.JSX.Element {
-  const dir = markdownNodeDirection(node)
+  const dir = markdownNodeDirection(node, { majority: true })
   const content = (
     <MarkdownListDirectionContext.Provider value={dir}>
       {children}
@@ -346,7 +355,7 @@ export function MarkdownListItem({
   children?: React.ReactNode
 }): React.JSX.Element {
   const listDir = useContext(MarkdownListDirectionContext)
-  const itemDir = markdownNodeDirection(node, { skipNestedLists: true })
+  const itemDir = markdownNodeDirection(node, { skipNestedLists: true, majority: true })
   // Why: the <li> keeps the list's direction so its marker, number and checkbox stay on the list's edge.
   const mixedInList = itemDir !== undefined && listDir !== undefined && itemDir !== listDir
   return (

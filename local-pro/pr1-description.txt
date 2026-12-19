@@ -1,0 +1,111 @@
+Title: fix(native-chat): support paragraph-level BiDi across chat surfaces
+Published: https://github.com/stablyai/orca/pull/50055
+
+## ELI5
+
+Persian and Arabic paragraphs read from the right, English paragraphs from the left, and English commands remain readable inside RTL prose. This applies to native-chat messages, the composer, question controls and session history, without mirroring the app.
+
+## What Changed
+
+Before, these surfaces inherited LTR layout, and a Latin role label or leading Issue/PR hyperlink could affect Persian prose and punctuation. Paragraph direction now follows Unicode first-strong rules outside isolated technical/link runs.
+
+- Scope `unicode-bidi: plaintext` and start alignment to chat prose and history text. Preserve paragraph breaks in first prompts, expanded turns and previews.
+- Give composer paragraphs `dir="auto"` and offer Automatic/RTL/LTR. The override changes presentation only; sent text and saved settings are not rewritten.
+- Isolate Markdown link labels within prose so an English reference cannot force the surrounding Persian/Arabic paragraph into LTR. Paragraphs consisting only of links retain the labels' direction, including bold/italic wrappers and word-fade spans.
+- Apply automatic direction to question choices/answers and history/subagent titles. Isolate the history role label, with its colon resolved outside the label.
+- Keep code, file links and composer tokens LTR. Native inline code also receives `dir="ltr"`, so a code-first Persian list item chooses its direction from the prose rather than the code. Other comment surfaces retain their existing default through an optional renderer prop.
+- Use logical placeholder float/margin properties, keeping an empty RTL launch composer aligned with its caret without horizontal overflow.
+- Keep the Markdown/streaming pipeline and terminal rendering. List markers have room on either side; application controls are not mirrored.
+
+## Why
+
+The browser already implements Unicode bidirectional layout, so no per-token language-count heuristic or message transformation is needed. English-first prose intentionally defaults to LTR; the composer override handles a different author preference. Linked labels form independent BiDi runs and do not choose the surrounding prose direction.
+
+Related existing reports/proposals: #28271, #44278, #29816 and #43799. This proposal uses first-strong direction and additionally covers questions, history details/search and role punctuation. It does not claim these reports are new.
+
+## Linked Issue
+
+Fixes #50054
+
+## Visual Proof
+
+Paired synthetic fixtures use identical content and fixed viewports, with real renderer components. Each "Before" omits the correction being demonstrated. The initial composer comparison omits the newly added direction picker. No private conversations or binary screenshot files are committed.
+
+| Surface | Before | After |
+| --- | --- | --- |
+| Messages and Markdown (light) | ![Before: Messages and Markdown, light](https://github.com/user-attachments/assets/5b7c6530-d071-4e01-b68a-a22a2e078429) | ![After: Messages and Markdown, light](https://github.com/user-attachments/assets/158ea4a5-2383-4055-8841-a963d5ad3fa5) |
+| Messages and Markdown (dark) | ![Before: Messages and Markdown, dark](https://github.com/user-attachments/assets/d84c3063-9ac6-4880-b436-ec3048b1e6ca) | ![After: Messages and Markdown, dark](https://github.com/user-attachments/assets/d3a087fe-3a80-4a4a-8047-d7b70ac90f36) |
+| Composer, questions and preview (light) | ![Before: Composer, questions and preview, light](https://github.com/user-attachments/assets/578ce3a3-d910-405a-b9f7-7dd71ad1141e) | ![After: Composer, questions and preview, light](https://github.com/user-attachments/assets/e361cf04-8f3d-4c3c-92c9-7e345a7d11f9) |
+| Composer, questions and preview (dark) | ![Before: Composer, questions and preview, dark](https://github.com/user-attachments/assets/c3077e5a-e7b2-47a5-9730-50db1698bf38) | ![After: Composer, questions and preview, dark](https://github.com/user-attachments/assets/b9d869cd-fdaa-4e1e-8081-ea23feeb504e) |
+| Expanded history and search (light) | ![Before: Expanded history and search, light](https://github.com/user-attachments/assets/79208367-410a-449d-b4a5-6b96734072a2) | ![After: Expanded history and search, light](https://github.com/user-attachments/assets/326152ba-830d-423a-b9e8-1040ffb8265f) |
+| Expanded history and search (dark) | ![Before: Expanded history and search, dark](https://github.com/user-attachments/assets/a87e47c6-b165-4146-aca5-a60534a0cd03) | ![After: Expanded history and search, dark](https://github.com/user-attachments/assets/334420f2-3d1a-4348-9c08-2ad66466f2ca) |
+
+Additional regression cases cover leading reference links, standalone/formatted links, word-faded text, and the empty RTL launch composer:
+
+| Surface | Before | After |
+| --- | --- | --- |
+| Leading links in Persian/Arabic prose (light) | ![Before link isolation](https://github.com/user-attachments/assets/89f49294-5f48-421d-88fb-8a708bd630bd) | ![After link isolation](https://github.com/user-attachments/assets/e7126682-cc0a-46bc-98b8-11c798f5cd53) |
+| Leading links in Persian/Arabic prose (dark) | ![Before link isolation](https://github.com/user-attachments/assets/cfc26ab9-8a60-4ece-a0a4-bc53e9afad91) | ![After link isolation](https://github.com/user-attachments/assets/b778467f-ee7b-4ecf-836f-026c1b726f62) |
+| Empty RTL launch composer (dark) | ![Before logical placeholder layout](https://github.com/user-attachments/assets/155b25b9-b091-4c9e-8a18-19b2c8d1b896) | ![After logical placeholder layout](https://github.com/user-attachments/assets/f74e51d2-7066-4663-8628-18f677eee47d) |
+
+## Testing
+
+- `pnpm check:changed --base=origin/main --timeout=15`: **32 checks passed** in 80.7 seconds, including affected unit tests, formatting, lint/code quality, node/web typechecks, localization and repository ratchets.
+- **24 fixture/theme runs passed** on the final branch, in light and dark themes. They cover Persian, Arabic, English, mixed text, narrow/wide paragraphs, link-leading prose and link-only/bold paragraphs, formatting, code/path isolation, streaming and word-fade wrappers.
+- Real composer interaction checks select RTL in an empty launch composer and verify the placeholder/caret side, logical margin and absence of horizontal overflow. Code-first Persian and English list items check their actual marker direction.
+- Existing assertion fixtures fail on the unpatched baseline. The added link tests fail before link isolation; the placeholder and code-led-list checks also fail with their respective fixes removed.
+- **Renderer production build passed**; its boot graph was verified (422 chunks). **18 before/after PNG attachments** are hosted outside the PR's Git tree.
+
+Reproduce:
+
+```sh
+ORCA_BACKGROUND_LAUNCH=1 pnpm fixtures:shot native-chat/NativeChatBidiSurfaces native-chat/markdown/NativeChatBidi native-chat/markdown/NativeChatBidiReferences native-chat/composer/NativeChatComposerBidi --theme both
+ORCA_BACKGROUND_LAUNCH=1 pnpm check:changed --base=origin/main --timeout=15
+```
+
+Tested on macOS arm64 with headless Chromium. History covers first prompts, both conversation roles, collapsed previews, expanded turns and highlighted search at 360px/640px. Windows, Linux, live SSH and mobile were not exercised locally. No full platform packaging or full repository test-suite pass is claimed. Upstream workflows currently require maintainer approval for this external contribution.
+
+- [x] I manually tested these changes locally (rendered visual review; browser-backed fixtures).
+- [x] Automated regression fixtures added/updated.
+- [x] Assertion fixtures fail without the relevant fix and exercise real browser layout, not a DOM simulator or mocked BiDi engine.
+
+## Performance
+
+No new language-counting pass, observers, polling, IPC or persistence. Direction is resolved during browser layout. A small React-child structure check preserves link-only paragraph behavior; it does not infer language or rewrite text. The composer uses local view state and logical CSS properties. Native code forwards an explicit direction through its renderer. No performance benchmark was run.
+
+## Risk
+
+**Level:** Low.
+
+Mixed-direction wrapping and list-marker placement change; symmetric list margins can also affect wrapping in English. An English-first RTL sentence stays LTR in Automatic, by design; the composer can override it. Code/path isolation and English paragraphs have regression coverage. Revert the renderer patch to back out; there is no data migration or saved-setting change.
+
+## AI Disclosure
+
+OpenAI Codex (GPT-6) assisted with implementation, regression validation, review and PR preparation. Local validation is described above.
+
+## Review
+
+- Cross-platform: renderer HTML/CSS only; no OS-specific paths, shortcuts or process changes.
+- SSH/remote: uses text already in the renderer; no host/protocol changes. Live SSH remains untested.
+- Mobile: no mobile code or shared wire contract changes; mobile behavior was not retested.
+- Agents/integrations: provider-neutral text rendering; no provider or tool execution changes.
+- Security: no changes to HTML sanitization, link permissions, credentials or security settings.
+- UI/performance: existing tokens and controls; paragraph layout stays scoped to text. No global app direction or extra scanning pass.
+
+## Agent skill upstream boundary
+
+- [x] Not applicable; no upstream skill-installer source or assets copied.
+
+## Notes
+
+Only the RTL renderer changes and fixtures are included. Local app branding, packaging scripts and unrelated session-transfer work are excluded.
+
+## Checklist
+
+- [x] Focused on native-chat BiDi behavior across its text surfaces.
+- [x] Explained the user-facing before/after, mechanism and approach.
+- [x] Stated risk and rollback.
+- [x] Before/after visual proof attached.
+- [x] Self-reviewed correctness, security and performance.
+- [x] Cross-platform, SSH/remote and path/shortcut impact considered.
+- [ ] Full `lint`, `typecheck`, `test` and desktop packaging on every platform: CI/maintainers cover these; targeted local results are listed above.

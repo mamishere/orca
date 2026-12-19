@@ -1,5 +1,4 @@
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
-// Chat shares the terminal's link-click vocabulary: plain click asks, modifier click opens.
 import {
   isTerminalLinkActionActivation,
   isTerminalLinkDirectActivation
@@ -12,7 +11,10 @@ import {
   type HttpLinkActionDestinations,
   type HttpLinkDestination
 } from '@/lib/browser/navigation/http-link-destinations'
-import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
+import {
+  canHttpLinkOpenInSourceGroup,
+  type HttpLinkSourceOwner
+} from '@/lib/browser/navigation/http-link-routing'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 
@@ -78,6 +80,16 @@ export function handleNativeChatWebLink(
   }
   if (!isTerminalLinkActionActivation(event)) {
     return false
+  }
+
+  if (
+    deps.plainClickBehavior !== 'none' &&
+    (deps.destinations.primary === 'orca' || deps.destinations.alternate === 'orca') &&
+    canHttpLinkOpenInSourceGroup(deps.worktreeId, deps.sourceTabId, url, deps.sourceOwner)
+  ) {
+    event.preventDefault()
+    openNativeChatWebLink(url, deps, 'orca', true)
+    return true
   }
 
   if (!deps.actionsEnabled) {

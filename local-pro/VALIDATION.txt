@@ -1,0 +1,69 @@
+Orca Pro — validation, 2026-11-26
+
+RTL source commit: 101be6c3
+Source base: 0cd805faaa5ddaf7b605dea67039ac4e3e7428e1
+
+Passed:
+- All 32 check:changed checks in 246.7 seconds.
+- Node/web typechecks, lint, formatting, affected unit tests, localization and ratchets.
+- NativeChatBidi fixtures in light and dark themes.
+- NativeChatBidiSurfaces fixtures in light and dark themes.
+- Real Chromium interaction: explicit RTL, switching back to Automatic, Persian question answer.
+- Wrapped paragraph last-line alignment; Persian and Arabic RTL, English LTR.
+- Question-option label/description alignment and Session History title/preview alignment.
+- Packaged Electron startup and compiled CSS in an isolated temporary profile.
+- Packaged explicit RTL override and CFBundleDisplayName = Orca Pro.
+- Test windows remained hidden at a reproducible 1000x800 viewport.
+- ASAR integrity header rebuilt and codesign --verify --deep --strict passed.
+
+Installed:
+/Users/shahriyar/Applications/Orca Pro.app
+
+Evidence kept outside Git:
+.cache/fixtures/native-chat__NativeChatBidiSurfaces--bidi.dark.png
+.cache/fixtures/native-chat__NativeChatBidiSurfaces--bidi.light.png
+.cache/fixtures/composer-options-history.dark.png
+.cache/fixtures/native-chat__markdown__NativeChatBidi--bidi.dark.png
+.cache/fixtures/native-chat__markdown__NativeChatBidi--bidi.light.png
+.cache/local-pro/validation.json
+.cache/local-pro/installed-smoke.png
+.cache/local-pro-build.log
+
+Limitations:
+- Linux, Windows, mobile and live SSH were not exercised.
+- Local app activation is tracked separately in .cache/local-pro/*-install-status.json.
+- The published PR branch was rebased and validated against upstream/main; the installed local app remains based on its original release.
+- Publication update: Issue #50054 and PR #50055 are now open; see PR1-PUBLISHED.txt.
+- Session transfer remains a separate, unimplemented feature.
+
+Sidebar follow-up, 2026-11-26:
+- Previous fixtures covered collapsed history rows, not expanded conversation cards.
+- Reproduced the reported failure in real expanded cards before the fix (211px wrong-side gap).
+- Added expanded history and first-prompt coverage for Persian, Arabic, English,
+  long bilingual messages and multiple directions within one message.
+- Added highlighted search evidence checks with an isolated role label.
+- Browser fixtures passed at 360px and 640px in light and dark themes.
+- Follow-up source gate, packaged smoke and installation status are recorded in
+  .cache/local-pro/sidebar-validation.json and .cache/local-pro-build.log.
+- The active Pro process must exit before installing this follow-up package.
+
+Upstream PR publication, 2026-11-26:
+- Clean upstream base: 699261e67d605f49d6ebca3567787252e294cb08.
+- Published single commit: 033c56bf79cba7339da251c48933b13f2a6aaffd.
+- Only 19 renderer files; local Pro packaging and branding excluded.
+- All 32 selected checks passed in 86.7 seconds on the final branch.
+- Renderer production build passed; 14 patched fixture/theme runs passed.
+- All 8 assertion runs fail on the unpatched baseline; 12 synthetic before/after images attached.
+- Both author and committer map to mamishere; no Co-authored-by trailer.
+- Upstream CI: action_required, awaiting maintainer approval, not yet executed.
+- The local installed application was not replaced with the newer upstream checkout.
+
+RTL follow-up, 2026-11-27:
+- Local source f7a231ed: 32 checks passed in 62.1 seconds; 22 local fixture/theme runs passed.
+- PR head d80e7d39: 32 checks passed in 80.7 seconds; 24 fixture/theme runs and renderer build passed.
+- Leading-link baseline: 4 assertion runs failed as expected before the fix.
+- Placeholder/code-led-list baseline: 4 assertion runs failed as expected before the fixes.
+- Release-compatible packaged smoke passed, isolated profile and mock keychain, windows hidden.
+- PR #50055 updated in place: 3 user-authored commits, 22 renderer files, 18 synthetic proof images.
+- Upstream main workflows require maintainer approval; no upstream CI pass is claimed.
+- Local activation status: .cache/local-pro/references-install-status.json.

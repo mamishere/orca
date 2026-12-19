@@ -1,0 +1,183 @@
+import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+const root = path.resolve(import.meta.dirname, '..')
+const sourceApp = process.env.ORCA_PRO_SOURCE_APP ?? '/Applications/Orca.app'
+const destination =
+  process.env.ORCA_PRO_INSTALL_PATH ?? path.join(os.homedir(), 'Applications', 'Orca Pro.app')
+const buildRoot = path.join(root, '.cache', 'local-pro')
+const stagedApp = path.join(buildRoot, 'Orca Pro.app')
+const packageRoot = path.join(buildRoot, 'package')
+const baseCommit = '0cd805faaa5ddaf7b605dea67039ac4e3e7428e1'
+const require = createRequire(path.join(root, 'package.json'))
+const asar = require('@electron/asar')
+const install = process.argv.includes('--install')
+
+function run(command, args, env = process.env) {
+  return execFileSync(command, args, { cwd: root, env, stdio: 'inherit' })
+}
+
+if (process.platform !== 'darwin' || process.arch !== 'arm64') {
+  throw new Error('This local installer targets the existing macOS arm64 Orca installation.')
+}
+const originalResources = path.join(sourceApp, 'Contents', 'Resources')
+const originalAsar = path.join(originalResources, 'app.asar')
+const compatibility = JSON.parse(
+  fs.readFileSync(path.join(originalResources, 'orca-local-build.json'), 'utf8')
+)
+if (compatibility.commit !== baseCommit) {
+  throw new Error(
+    `Source app is ${compatibility.commit}; rebase and validate against it before rebuilding.`
+  )
+}
+if (destination === sourceApp || destination === stagedApp) {
+  throw new Error('The install path must be separate from the official app and staging path.')
+}
+if (install && fs.existsSync(destination)) {
+  const processes = execFileSync('/bin/ps', ['-axo', 'command='], { encoding: 'utf8' })
+  if (processes.includes(path.join(destination, 'Contents', 'MacOS', 'Orca'))) {
+    throw new Error('Quit Orca Pro before replacing its files. The active app was not modified.')
+  }
+}
+
+if (!process.argv.includes('--skip-build')) {
+  const env = { ...process.env, ORCA_BACKGROUND_LAUNCH: '1', ORCA_ELECTRON_VITE_TARGET: 'renderer' }
+  run(
+    'corepack',
+    ['pnpm', 'exec', 'node', 'config/scripts/workspace-package-build/build-workspace-packages.mjs'],
+    env
+  )
+  run(
+    'corepack',
+    [
+      'pnpm',
+      'exec',
+      'node',
+      'config/scripts/desktop-build/execution/run-electron-vite-build.mjs',
+      '--config',
+      'config/electron-vite-target.config.cts',
+      '--ignoreConfigWarning'
+    ],
+    env
+  )
+}
+
+fs.mkdirSync(buildRoot, { recursive: true })
+fs.rmSync(stagedApp, { recursive: true, force: true })
+fs.rmSync(packageRoot, { recursive: true, force: true })
+run('/bin/cp', ['-cR', sourceApp, stagedApp])
+asar.extractAll(originalAsar, packageRoot)
+const header = asar.getRawHeader(originalAsar).header
+fs.rmSync(path.join(packageRoot, 'out', 'renderer'), { recursive: true })
+fs.cpSync(path.join(root, 'out', 'renderer'), path.join(packageRoot, 'out', 'renderer'), {
+  recursive: true
+})
+
+function originalEntry(name) {
+  let entry = header
+  for (const segment of name.split('/')) {
+    entry = entry?.files?.[segment]
+  }
+  return entry
+}
+
+const streams = []
+function collect(directory, prefix = '') {
+  for (const name of fs.readdirSync(directory).sort()) {
+    const filename = path.join(directory, name)
+    const relative = prefix ? `${prefix}/${name}` : name
+    const stat = fs.lstatSync(filename)
+    const unpacked =
+      Boolean(originalEntry(relative)?.unpacked) || relative.startsWith('out/renderer/')
+    if (stat.isDirectory()) {
+      streams.push({
+        path: relative,
+        type: 'directory',
+        unpacked: Boolean(originalEntry(relative)?.unpacked)
+      })
+      collect(filename, relative)
+    } else {
+      streams.push({
+        path: relative,
+        type: stat.isSymbolicLink() ? 'link' : 'file',
+        stat,
+        unpacked,
+        ...(stat.isSymbolicLink() ? { symlink: fs.readlinkSync(filename) } : {}),
+        streamGenerator: () => fs.createReadStream(filename)
+      })
+    }
+  }
+}
+collect(packageRoot)
+const resources = path.join(stagedApp, 'Contents', 'Resources')
+await asar.createPackageFromStreams(path.join(resources, 'app.pro.asar'), streams)
+fs.rmSync(path.join(resources, 'app.asar.unpacked'), { recursive: true })
+fs.renameSync(
+  path.join(resources, 'app.pro.asar.unpacked'),
+  path.join(resources, 'app.asar.unpacked')
+)
+fs.renameSync(path.join(resources, 'app.pro.asar'), path.join(resources, 'app.asar'))
+
+const hash = createHash('sha256')
+  .update(asar.getRawHeader(path.join(resources, 'app.asar')).headerString)
+  .digest('hex')
+run('python3', [
+  '-c',
+  'import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,"rb")); d["CFBundleDisplayName"]="Orca Pro"; d["ElectronAsarIntegrity"]["Resources/app.asar"]["hash"]=sys.argv[2]; plistlib.dump(d,open(p,"wb"),fmt=plistlib.FMT_BINARY)',
+  path.join(stagedApp, 'Contents', 'Info.plist'),
+  hash
+])
+fs.writeFileSync(
+  path.join(resources, 'orca-pro-local.json'),
+  `${JSON.stringify(
+    {
+      name: 'Orca Pro',
+      baseCommit,
+      baseVersion: compatibility.version,
+      sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: root,
+        encoding: 'utf8'
+      }).trim(),
+      rendererOnly: true,
+      builtAt: new Date().toISOString()
+    },
+    null,
+    2
+  )}\n`
+)
+run('/usr/bin/codesign', [
+  '--force',
+  '--sign',
+  '-',
+  '--options=0',
+  '--preserve-metadata=identifier,entitlements',
+  stagedApp
+])
+run('/usr/bin/codesign', ['--verify', '--deep', '--strict', stagedApp])
+
+if (install) {
+  fs.mkdirSync(path.dirname(destination), { recursive: true })
+  const backup = `${destination}.previous`
+  if (fs.existsSync(destination) && fs.existsSync(backup)) {
+    throw new Error(`Preserve or remove the previous installer-owned backup first: ${backup}`)
+  }
+  if (fs.existsSync(destination)) {
+    fs.renameSync(destination, backup)
+  }
+  try {
+    fs.renameSync(stagedApp, destination)
+  } catch (error) {
+    if (fs.existsSync(backup) && !fs.existsSync(destination)) {
+      fs.renameSync(backup, destination)
+    }
+    throw error
+  }
+  fs.rmSync(backup, { recursive: true, force: true })
+  console.log(`Installed ${destination}`)
+} else {
+  console.log(`Built ${stagedApp}`)
+}

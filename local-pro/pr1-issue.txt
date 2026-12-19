@@ -1,0 +1,55 @@
+Title: [Bug]: Persian/Arabic text loses direction in native chat composer, questions and session history
+Published: https://github.com/stablyai/orca/issues/50054
+
+### Where were you using Orca?
+
+Desktop only
+
+### Operating system
+
+macOS (Apple Silicon)
+
+### Orca version
+
+1.4.274. Also reproduced with browser-backed component fixtures against upstream `main` at `699261e67d605f49d6ebca3567787252e294cb08`.
+
+### Details
+
+Persian and Arabic text is difficult to read when native-chat text surfaces inherit the application's LTR direction. Fixing assistant prose alone leaves the composer, question options and answer fields, and Agent Session History previews/details inconsistent. An English role label such as `Agent:` can also interfere with the direction of the following Persian text or put its separator on the wrong side.
+
+#### Reproduction
+
+1. Open a native chat and type/paste these paragraphs into the composer:
+
+   ```text
+   سلام؛ نسخه Orca با English آماده است. آیا نتیجه درست است؟
+   مرحباً؛ تعمل نسخة Orca مع العربية وEnglish بشكل صحيح.
+   English remains left aligned, including Persian words مثل فارسی.
+   ```
+
+2. Ask the assistant to repeat them as separate Markdown paragraphs, including a list, inline code such as `npm test`, and a fenced code block.
+3. Request a question with Persian choices and a free-text answer; type a Persian answer.
+4. Open Agent Session History. Inspect a Persian title, collapsed preview, expanded recent turns, first prompt, and highlighted search result.
+5. Repeat with long paragraphs that wrap onto several lines. Check punctuation beside English words and beside the role label.
+
+#### Expected behavior
+
+- Choose each paragraph's base direction using the browser's Unicode first-strong rules. Persian/Arabic prose aligns right; English prose aligns left.
+- Keep mixed-language words, numbers and punctuation readable across messages, input, questions and history.
+- Keep the role label isolated from the message, with its colon resolved in the surrounding paragraph.
+- An English-first paragraph intentionally defaults to LTR under these rules; offer a composer Automatic/RTL/LTR override when the author's intended direction differs.
+- Preserve Markdown, streaming and the actual message/draft text. Keep code, terminal output, paths and commands LTR. Do not mirror the application layout.
+
+#### Related work
+
+Related reports: #28271 and #44278. Existing proposals: #29816 and #43799.
+
+This report overlaps those chat-direction reports and additionally documents the question/history surfaces and role-separator regression. The accompanying implementation uses native Unicode paragraph resolution plus an explicit composer override, rather than a dominant-language word-count heuristic. I am linking the existing work so the approaches and overlapping scope can be reviewed together.
+
+A candidate patch includes browser-backed regression fixtures for Persian, Arabic, English and mixed content, light/dark themes, narrow/wide history, and streaming. Visual examples use synthetic fixture content, not private conversations.
+
+#### Visual reproduction
+
+Synthetic components on the unpatched upstream baseline:
+
+![Composer, questions and history before the fix](https://github.com/user-attachments/assets/c3077e5a-e7b2-47a5-9730-50db1698bf38)
