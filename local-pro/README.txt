@@ -1,8 +1,8 @@
 Orca Pro — نسخهٔ محلی توسعه
 
 این پروژه روی master، سورس Orca و اصلاحات محلی ما را نگه می‌دارد.
-مبنای نسخهٔ نصب‌شده: 1.4.274
-upstream commit: 0cd805faaa5ddaf7b605dea67039ac4e3e7428e1
+مبنای نسخهٔ نصب‌شده: 1.4.314
+upstream commit: 2da436c40f3e1eee82445d7fd82cd270924dca41
 
 ساخت و نصب:
   corepack pnpm install --frozen-lockfile

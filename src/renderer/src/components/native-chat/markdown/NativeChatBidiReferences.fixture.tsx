@@ -21,11 +21,7 @@ function References(): React.JSX.Element {
         <section key={String(fadeWords)} data-reference-fade={String(fadeWords)}>
           {CASES.map((content, index) => (
             <div key={content} data-reference-case={index}>
-              <NativeChatMarkdown
-                variant="document"
-                content={content}
-                streaming={fadeWords}
-              />
+              <NativeChatMarkdown variant="document" content={content} streaming={fadeWords} />
             </div>
           ))}
         </section>
